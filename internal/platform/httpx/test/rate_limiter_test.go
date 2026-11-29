@@ -39,12 +39,28 @@ func TestRateLimitMiddlewareLimitsByAppMethodAndRoute(t *testing.T) {
 		if recorder.Code != http.StatusOK {
 			t.Fatalf("request %d status = %d, body = %s", i+1, recorder.Code, recorder.Body.String())
 		}
+		if got := recorder.Header().Get("X-RateLimit-Limit"); got != "2" {
+			t.Fatalf("request %d X-RateLimit-Limit = %q, want 2", i+1, got)
+		}
+		wantRemaining := "1"
+		if i > 0 {
+			wantRemaining = "0"
+		}
+		if got := recorder.Header().Get("X-RateLimit-Remaining"); got != wantRemaining {
+			t.Fatalf("request %d X-RateLimit-Remaining = %q, want %s", i+1, got, wantRemaining)
+		}
 	}
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/v1/open/orders", nil))
 	if recorder.Code != http.StatusTooManyRequests {
 		t.Fatalf("third status = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if got := recorder.Header().Get("Retry-After"); got != "60" {
+		t.Fatalf("Retry-After = %q, want 60", got)
+	}
+	if got := recorder.Header().Get("X-RateLimit-Remaining"); got != "0" {
+		t.Fatalf("X-RateLimit-Remaining = %q, want 0", got)
 	}
 	assertRateLimitCode(t, recorder, httpx.CodeRateLimited)
 }

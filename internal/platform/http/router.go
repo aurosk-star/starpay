@@ -192,6 +192,9 @@ func NewRouter(client *ent.Client, redisClient *redis.Client, cfg config.Config)
 	})
 	orderrouter.RegisterOpen(open, orderhandler.NewOpen(orderService, orderhandler.WithCheckoutURLResolver(checkoutURLResolver)))
 	refundrouter.RegisterOpen(open, refundhandler.NewOpen(refundService))
+	if testRoutesEnabled(cfg.App.Env) {
+		webhookrouter.RegisterTest(router.Group("/v1"), webhookhandler.NewTestReceiver())
+	}
 	assets, err := webui.Assets()
 	if err != nil {
 		panic(err)
@@ -217,7 +220,17 @@ func NewBaseRouter() *gin.Engine {
 	v1.GET("/ping", func(ctx *gin.Context) {
 		httpx.JSONOK(ctx, http.StatusOK, gin.H{"message": "pong"})
 	})
-	webhookrouter.RegisterTest(v1, webhookhandler.NewTestReceiver())
 
 	return router
+}
+
+// testRoutesEnabled reports whether local-only testing endpoints should be
+// registered. Production must never expose /v1/test/webhook.
+func testRoutesEnabled(env string) bool {
+	switch strings.ToLower(strings.TrimSpace(env)) {
+	case "production", "prod":
+		return false
+	default:
+		return true
+	}
 }

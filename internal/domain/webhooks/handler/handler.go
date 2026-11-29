@@ -31,7 +31,7 @@ func (h Handler) ListDeliveries(ctx *gin.Context) {
 		PageSize:       httpx.IntQuery(ctx, "page_size", 20),
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_webhook_deliveries_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListWebhookDeliveriesFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{
@@ -45,12 +45,12 @@ func (h Handler) ListDeliveries(ctx *gin.Context) {
 func (h Handler) GetDelivery(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_delivery_id", "invalid delivery id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidDeliveryID, "invalid delivery id")
 		return
 	}
 	delivery, err := h.service.GetDelivery(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "webhook_delivery_not_found", "webhook delivery not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeWebhookDeliveryNotFound, "webhook delivery not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"webhook_delivery": delivery})
@@ -59,12 +59,12 @@ func (h Handler) GetDelivery(ctx *gin.Context) {
 func (h Handler) RetryDelivery(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_delivery_id", "invalid delivery id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidDeliveryID, "invalid delivery id")
 		return
 	}
 	delivery, err := h.service.RetryDelivery(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "retry_webhook_delivery_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeRetryWebhookDeliveryFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"webhook_delivery": delivery})

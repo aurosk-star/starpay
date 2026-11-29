@@ -30,7 +30,7 @@ type manageAppRequest struct {
 func (h Handler) ListApps(ctx *gin.Context) {
 	apps, err := h.service.ListApps(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_apps_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListAppsFailed, err.Error())
 		return
 	}
 	items := make([]gin.H, 0, len(apps))
@@ -43,12 +43,12 @@ func (h Handler) ListApps(ctx *gin.Context) {
 func (h Handler) GetApp(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_app_id", "invalid app id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidAppID, "invalid app id")
 		return
 	}
 	app, err := h.service.GetApp(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "app_not_found", err.Error())
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeAppNotFound, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"app": serializeApp(app)})
@@ -57,7 +57,7 @@ func (h Handler) GetApp(ctx *gin.Context) {
 func (h Handler) CreateApp(ctx *gin.Context) {
 	var req manageAppRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	result, err := h.service.CreateApp(ctx.Request.Context(), appsvc.ManageAppInput{
@@ -68,7 +68,7 @@ func (h Handler) CreateApp(ctx *gin.Context) {
 		Status:           req.Status,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "create_app_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeCreateAppFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusCreated, gin.H{
@@ -80,12 +80,12 @@ func (h Handler) CreateApp(ctx *gin.Context) {
 func (h Handler) UpdateApp(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_app_id", "invalid app id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidAppID, "invalid app id")
 		return
 	}
 	var req manageAppRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	app, err := h.service.UpdateApp(ctx.Request.Context(), id, appsvc.ManageAppInput{
@@ -96,7 +96,7 @@ func (h Handler) UpdateApp(ctx *gin.Context) {
 		Status:           req.Status,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_app_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateAppFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"app": serializeApp(app)})
@@ -113,12 +113,12 @@ func (h Handler) DisableApp(ctx *gin.Context) {
 func (h Handler) ResetSecret(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_app_id", "invalid app id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidAppID, "invalid app id")
 		return
 	}
 	result, err := h.service.ResetSecret(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "reset_app_secret_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeResetAppSecretFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{
@@ -130,7 +130,7 @@ func (h Handler) ResetSecret(ctx *gin.Context) {
 func (h Handler) setStatus(ctx *gin.Context, enabled bool) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_app_id", "invalid app id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidAppID, "invalid app id")
 		return
 	}
 	var app *ent.App
@@ -140,7 +140,7 @@ func (h Handler) setStatus(ctx *gin.Context, enabled bool) {
 		app, err = h.service.DisableApp(ctx.Request.Context(), id)
 	}
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_app_status_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateAppStatusFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"app": serializeApp(app)})

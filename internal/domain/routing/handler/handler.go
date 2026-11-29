@@ -53,7 +53,7 @@ type previewRequest struct {
 func (h Handler) ListRules(ctx *gin.Context) {
 	items, err := h.service.ListRules(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_routing_rules_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListRoutingRulesFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"items": items})
@@ -62,12 +62,12 @@ func (h Handler) ListRules(ctx *gin.Context) {
 func (h Handler) GetRule(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_routing_rule_id", "invalid routing rule id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRoutingRuleID, "invalid routing rule id")
 		return
 	}
 	item, err := h.service.GetRule(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "routing_rule_not_found", "routing rule not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeRoutingRuleNotFound, "routing rule not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"routing_rule": item})
@@ -76,12 +76,12 @@ func (h Handler) GetRule(ctx *gin.Context) {
 func (h Handler) CreateRule(ctx *gin.Context) {
 	var req manageRuleRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	item, err := h.service.CreateRule(ctx.Request.Context(), toInput(req))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "create_routing_rule_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeCreateRoutingRuleFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusCreated, gin.H{"routing_rule": item})
@@ -90,17 +90,17 @@ func (h Handler) CreateRule(ctx *gin.Context) {
 func (h Handler) UpdateRule(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_routing_rule_id", "invalid routing rule id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRoutingRuleID, "invalid routing rule id")
 		return
 	}
 	var req manageRuleRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	item, err := h.service.UpdateRule(ctx.Request.Context(), id, toInput(req))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_routing_rule_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateRoutingRuleFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"routing_rule": item})
@@ -117,7 +117,7 @@ func (h Handler) DisableRule(ctx *gin.Context) {
 func (h Handler) Preview(ctx *gin.Context) {
 	var req previewRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	candidates, err := h.service.Resolve(ctx.Request.Context(), routingsvc.RouteInput{
@@ -129,7 +129,7 @@ func (h Handler) Preview(ctx *gin.Context) {
 		Terminal:      req.Terminal,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "preview_routing_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodePreviewRoutingFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"candidates": candidates})
@@ -138,12 +138,12 @@ func (h Handler) Preview(ctx *gin.Context) {
 func (h Handler) setEnabled(ctx *gin.Context, enabled bool) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_routing_rule_id", "invalid routing rule id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRoutingRuleID, "invalid routing rule id")
 		return
 	}
 	item, err := h.service.SetRuleEnabled(ctx.Request.Context(), id, enabled)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_routing_rule_status_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateRoutingRuleStatusFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"routing_rule": item})

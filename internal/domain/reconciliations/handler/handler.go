@@ -20,7 +20,7 @@ func (h Handler) List(ctx *gin.Context) {
 		Page: httpx.IntQuery(ctx, "page", 1), PageSize: httpx.IntQuery(ctx, "page_size", 20),
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_payment_reconciliations_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListPaymentReconciliationsFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"items": result.Items, "total": result.Total, "page": result.Page, "page_size": result.PageSize})
@@ -29,12 +29,12 @@ func (h Handler) List(ctx *gin.Context) {
 func (h Handler) Get(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_reconciliation_id", "invalid reconciliation id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidReconciliationID, "invalid reconciliation id")
 		return
 	}
 	item, err := h.service.Get(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "payment_reconciliation_not_found", "payment reconciliation not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodePaymentReconciliationNotFound, "payment reconciliation not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"payment_reconciliation": item})
@@ -43,12 +43,12 @@ func (h Handler) Get(ctx *gin.Context) {
 func (h Handler) Retry(ctx *gin.Context) {
 	id, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_reconciliation_id", "invalid reconciliation id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidReconciliationID, "invalid reconciliation id")
 		return
 	}
 	item, err := h.service.Retry(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "retry_payment_reconciliation_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeRetryPaymentReconciliationFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"payment_reconciliation": item})

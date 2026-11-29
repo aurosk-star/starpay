@@ -34,6 +34,9 @@ internal/platform/webui/dist/
 web-admin/node_modules/
 web-admin/dist/
 web-admin/.rsbuild/
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
 
 # Local Git worktrees
 .worktrees/

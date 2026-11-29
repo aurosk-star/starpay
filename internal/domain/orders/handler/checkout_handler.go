@@ -130,13 +130,13 @@ func (h CheckoutHandler) ListPaymentMethods(ctx *gin.Context) {
 	if !h.channels.IsZero() {
 		accounts, err := h.channels.ListChannelAccounts(ctx.Request.Context())
 		if err != nil {
-			httpx.JSONError(ctx, http.StatusInternalServerError, "list_channels_failed", err.Error())
+			httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListChannelsFailed, err.Error())
 			return
 		}
 		if !locked && !h.routing.IsZero() {
 			routedMethods, err := h.routedPaymentMethods(ctx, order, accounts)
 			if err != nil {
-				httpx.JSONError(ctx, http.StatusInternalServerError, "resolve_routing_failed", err.Error())
+				httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeResolveRoutingFailed, err.Error())
 				return
 			}
 			if routedMethods != nil {
@@ -295,7 +295,7 @@ func (h CheckoutHandler) StartPayment(ctx *gin.Context) {
 	}
 	var req checkoutPayRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	payMethod := strings.ToLower(strings.TrimSpace(req.PayMethod))
@@ -343,7 +343,7 @@ func (h CheckoutHandler) StartPayment(ctx *gin.Context) {
 	if channel == "alipay" || channel == "wechat" {
 		resolvedMode, ok, err := h.resolvePayMode(ctx, channel, channelAccountID, ctx.Request.UserAgent())
 		if err != nil {
-			httpx.JSONError(ctx, http.StatusInternalServerError, "resolve_payment_mode_failed", err.Error())
+			httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeResolvePaymentModeFailed, err.Error())
 			return
 		}
 		if !ok {
@@ -380,20 +380,20 @@ func (h CheckoutHandler) StartPayment(ctx *gin.Context) {
 	if order.Channel == "" || order.PayMethod == "" || order.ChannelAccountID == 0 {
 		boundOrder, err = h.service.SetPaymentSelection(ctx.Request.Context(), order.ID, payment.Channel, payment.PayMethod, payment.ChannelAccountID)
 		if err != nil {
-			httpx.JSONError(ctx, http.StatusBadRequest, "persist_payment_selection_failed", err.Error())
+			httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodePersistPaymentSelectionFailed, err.Error())
 			return
 		}
 	}
 	if payment.ProviderOrderNo != "" && order.ProviderOrderNo == "" {
 		boundOrder, err = h.service.SetProviderOrderNo(ctx.Request.Context(), order.ID, payment.ProviderOrderNo)
 		if err != nil {
-			httpx.JSONError(ctx, http.StatusBadRequest, "persist_provider_order_failed", err.Error())
+			httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodePersistProviderOrderFailed, err.Error())
 			return
 		}
 	}
 	if h.reconciliations != nil && boundOrder.ProviderOrderNo != "" {
 		if _, err := h.reconciliations.EnsureForOrder(ctx.Request.Context(), boundOrder); err != nil {
-			httpx.JSONError(ctx, http.StatusInternalServerError, "schedule_payment_reconciliation_failed", err.Error())
+			httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeSchedulePaymentReconciliationFailed, err.Error())
 			return
 		}
 	}
@@ -404,11 +404,11 @@ func (h CheckoutHandler) authorizeCheckout(ctx *gin.Context) (*ent.PaymentOrder,
 	token := checkoutTokenFromRequest(ctx)
 	order, valid, err := h.service.VerifyCheckoutToken(ctx.Request.Context(), ctx.Param("gateway_order_no"), token)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "order_not_found", "payment order not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeOrderNotFound, "payment order not found")
 		return nil, false
 	}
 	if !valid {
-		httpx.JSONError(ctx, http.StatusUnauthorized, "checkout_token_invalid", "invalid checkout token")
+		httpx.JSONError(ctx, http.StatusUnauthorized, httpx.AdminCodeCheckoutTokenInvalid, "invalid checkout token")
 		return nil, false
 	}
 	return order, true
@@ -542,12 +542,12 @@ func isMobileUserAgent(userAgent string) bool {
 func (h CheckoutHandler) CompletePaypalPayment(ctx *gin.Context) {
 	gatewayOrderNo := strings.TrimSpace(ctx.Query("gateway_order_no"))
 	if gatewayOrderNo == "" {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", "gateway_order_no is required")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, "gateway_order_no is required")
 		return
 	}
 	order, err := h.service.FindOrderByGatewayOrderNo(ctx.Request.Context(), gatewayOrderNo)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "order_not_found", "payment order not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeOrderNotFound, "payment order not found")
 		return
 	}
 	if !strings.EqualFold(strings.TrimSpace(order.Channel), "paypal") {
@@ -569,7 +569,7 @@ func (h CheckoutHandler) CompletePaypalPayment(ctx *gin.Context) {
 		paypalOrderID = storedPaypalOrderID
 	}
 	if paypalOrderID == "" {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", "paypal order token is required")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, "paypal order token is required")
 		return
 	}
 	result, err := h.payments.CapturePayment(ctx.Request.Context(), paymentsvc.CapturePaymentInput{
@@ -579,7 +579,7 @@ func (h CheckoutHandler) CompletePaypalPayment(ctx *gin.Context) {
 		GatewayOrderNo:   gatewayOrderNo,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "paypal_capture_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodePaypalCaptureFailed, err.Error())
 		return
 	}
 	if result.GatewayOrderNo != gatewayOrderNo {

@@ -29,7 +29,7 @@ type manageChannelAccountRequest struct {
 func (h Handler) ListChannelAccounts(ctx *gin.Context) {
 	items, err := h.service.ListChannelAccounts(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_channels_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListChannelsFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"items": items})
@@ -38,12 +38,12 @@ func (h Handler) ListChannelAccounts(ctx *gin.Context) {
 func (h Handler) GetChannelAccount(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_channel_id", "invalid channel id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidChannelID, "invalid channel id")
 		return
 	}
 	item, err := h.service.FindChannelAccount(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "channel_not_found", "channel account not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeChannelNotFound, "channel account not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"channel_account": item})
@@ -52,7 +52,7 @@ func (h Handler) GetChannelAccount(ctx *gin.Context) {
 func (h Handler) CreateChannelAccount(ctx *gin.Context) {
 	var req manageChannelAccountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	item, err := h.service.CreateChannelAccount(ctx.Request.Context(), channelsvc.ManageChannelAccountInput{
@@ -63,7 +63,7 @@ func (h Handler) CreateChannelAccount(ctx *gin.Context) {
 		Config:  req.Config,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "create_channel_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeCreateChannelFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusCreated, gin.H{"channel_account": item})
@@ -72,12 +72,12 @@ func (h Handler) CreateChannelAccount(ctx *gin.Context) {
 func (h Handler) UpdateChannelAccount(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_channel_id", "invalid channel id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidChannelID, "invalid channel id")
 		return
 	}
 	var req manageChannelAccountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	item, err := h.service.UpdateChannelAccount(ctx.Request.Context(), id, channelsvc.ManageChannelAccountInput{
@@ -88,7 +88,7 @@ func (h Handler) UpdateChannelAccount(ctx *gin.Context) {
 		Config:  req.Config,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_channel_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateChannelFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"channel_account": item})
@@ -105,7 +105,7 @@ func (h Handler) DisableChannelAccount(ctx *gin.Context) {
 func (h Handler) setEnabled(ctx *gin.Context, enabled bool) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_channel_id", "invalid channel id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidChannelID, "invalid channel id")
 		return
 	}
 	var item *channelsvc.ChannelAccountView
@@ -115,7 +115,7 @@ func (h Handler) setEnabled(ctx *gin.Context, enabled bool) {
 		item, err = h.service.DisableChannelAccount(ctx.Request.Context(), id)
 	}
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_channel_status_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateChannelStatusFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"channel_account": item})

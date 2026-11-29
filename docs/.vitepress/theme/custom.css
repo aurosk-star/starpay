@@ -1,0 +1,261 @@
+/**
+ * shadcn/ui inspired theme for the Starpay docs.
+ * Neutral palette, flat surfaces, 0.5rem radius and subtle borders.
+ */
+
+:root {
+  --radius: 0.5rem;
+
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --border: 240 5.9% 90%;
+
+  --vp-font-family-base: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'Noto Sans SC', sans-serif;
+  --vp-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', monospace;
+
+  --vp-c-bg: hsl(var(--background));
+  --vp-c-bg-alt: hsl(var(--muted));
+  --vp-c-bg-soft: hsl(var(--muted) / 0.6);
+  --vp-c-bg-elv: hsl(var(--card));
+  --vp-c-text-1: hsl(var(--foreground));
+  --vp-c-text-2: hsl(var(--muted-foreground));
+  --vp-c-text-3: hsl(var(--muted-foreground) / 0.75);
+  --vp-c-divider: hsl(var(--border));
+  --vp-c-border: hsl(var(--border));
+  --vp-c-gutter: hsl(var(--border));
+
+  --vp-c-brand-1: hsl(var(--foreground));
+  --vp-c-brand-2: hsl(var(--foreground) / 0.85);
+  --vp-c-brand-3: hsl(var(--foreground) / 0.7);
+  --vp-c-brand-soft: hsl(var(--muted));
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: hsl(var(--primary-foreground));
+  --vp-button-brand-bg: hsl(var(--primary));
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: hsl(var(--primary-foreground));
+  --vp-button-brand-hover-bg: hsl(var(--primary) / 0.9);
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: hsl(var(--primary-foreground));
+  --vp-button-brand-active-bg: hsl(var(--primary) / 0.85);
+
+  --vp-button-alt-border: hsl(var(--border));
+  --vp-button-alt-text: hsl(var(--foreground));
+  --vp-button-alt-bg: hsl(var(--card));
+  --vp-button-alt-hover-border: hsl(var(--foreground) / 0.2);
+  --vp-button-alt-hover-text: hsl(var(--foreground));
+  --vp-button-alt-hover-bg: hsl(var(--accent));
+
+  --vp-code-block-bg: hsl(var(--muted) / 0.5);
+  --vp-nav-bg-color: hsl(var(--background) / 0.8);
+  --vp-sidebar-bg-color: hsl(var(--background));
+}
+
+.dark {
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 3.9%;
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 5.9% 10%;
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  --accent: 240 3.7% 15.9%;
+  --border: 240 3.7% 15.9%;
+}
+
+html {
+  font-family: var(--vp-font-family-base);
+}
+
+body {
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Navigation */
+.VPNavBar {
+  background: var(--vp-nav-bg-color);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.VPNavBarTitle .title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Sidebar */
+.VPSidebar {
+  border-right: 1px solid hsl(var(--border));
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font-weight: 600;
+}
+
+.VPSidebarItem.is-active > .item .link > .text {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+/* Content */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  letter-spacing: -0.02em;
+}
+
+.vp-doc h2 {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.vp-doc a {
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.vp-doc a:hover {
+  border-bottom-color: hsl(var(--foreground) / 0.4);
+}
+
+.vp-doc :not(pre) > code {
+  padding: 2px 6px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--muted));
+  font-size: 0.85em;
+}
+
+.vp-doc div[class*='language-'] {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+}
+
+.vp-doc div[class*='language-'] code {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 0;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.vp-doc tr:last-child td {
+  border-bottom: 0;
+}
+
+.vp-doc th {
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: none;
+}
+
+.vp-doc .custom-block {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--muted) / 0.5);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  font-weight: 600;
+}
+
+/* Home hero */
+.VPHero .name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+}
+
+.VPHero .text {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  letter-spacing: -0.04em;
+  color: hsl(var(--foreground));
+  -webkit-text-fill-color: currentColor;
+}
+
+.VPHero .tagline {
+  max-width: 560px;
+  font-size: 16px;
+  color: hsl(var(--muted-foreground));
+}
+
+.VPHero .actions .VPButton {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Feature cards */
+.VPFeatures .VPFeature {
+  padding: 24px;
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 4px);
+  background: hsl(var(--card));
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.VPFeatures .VPFeature:hover {
+  border-color: hsl(var(--foreground) / 0.2);
+  box-shadow: 0 1px 3px hsl(0 0% 0% / 0.06);
+}
+
+.VPFeature .title {
+  font-weight: 600;
+}
+
+.VPFeature .details {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Search button */
+.DocSearch-Button {
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--card));
+}
+
+.DocSearch-Button:hover {
+  border-color: hsl(var(--foreground) / 0.2);
+  background: hsl(var(--card));
+}
+
+/* Footer */
+.VPFooter {
+  border-top: 1px solid hsl(var(--border));
+}
