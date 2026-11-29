@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 VitePress 中英双语文档站（接入、契约、部署），通过 GitHub Pages 发布。
+
 ### Changed
 
 - 管理端错误码集中到 `httpx/admin_codes.go`，小写命名仅作为内部契约。

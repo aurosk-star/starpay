@@ -336,8 +336,10 @@ make web-test
 
 ## 文档
 
+在线文档（中英双语）：<https://aurosk-star.github.io/starpay/>
+
 - [支付网关接入文档](docs/PAYMENT_GATEWAY_INTEGRATION.md)：接入流程、接口示例、Webhook 与验收清单
-- [公共 API 与 SDK 契约](docs/PUBLIC_CONTRACT.md)：对外契约清单、稳定性分级与 v1.0 收口项
+- [公共 API 与 SDK 契约](docs/PUBLIC_CONTRACT.md)：对外契约清单、稳定性分级与版本策略
 - [生产部署](docs/PRODUCTION_DEPLOYMENT.md)：部署脚本、备份恢复与运维检查
 
 ## 开源协作

@@ -105,7 +105,7 @@
 
 ### 3.3 数据模型
 
-订单字段（[sdk/go/types.go](../sdk/go/types.go) 同步维护）：
+订单字段（[sdk/go/types.go](https://github.com/aurosk-star/starpay/blob/main/sdk/go/types.go) 同步维护）：
 `gateway_order_no`、`merchant_order_no`、`business_type`、`subject`、`description`、`amount`、`currency`、
 `settlement_amount`、`settlement_currency`、`channel`、`pay_method`、`provider_order_no`、`channel_trade_no`、
 `return_url`、`status`、`expires_at`、`paid_at`、`failed_at`、`failure_reason`、`closed_at`、`metadata`、`created_at`、`updated_at`。
@@ -127,7 +127,7 @@
 
 ### 3.5 错误码（对外承诺）
 
-定义于 [internal/platform/httpx/errors.go](../internal/platform/httpx/errors.go)，SDK 在 [sdk/go/errors.go](../sdk/go/errors.go) 复刻：
+定义于 [internal/platform/httpx/errors.go](https://github.com/aurosk-star/starpay/blob/main/internal/platform/httpx/errors.go)，SDK 在 [sdk/go/errors.go](https://github.com/aurosk-star/starpay/blob/main/sdk/go/errors.go) 复刻：
 
 | 错误码 | 典型 HTTP | 含义 |
 | --- | --- | --- |
@@ -199,7 +199,7 @@
 - 认证：`Authorization: Bearer <access_token>`；令牌通过 `POST /v1/admin/auth/login` 获取，刷新走 HttpOnly Cookie（`REFRESH_COOKIE_NAME`）。
 - 首次初始化：`POST /v1/admin/setup`，成功后再次调用返回 `setup_completed`。
 - 资源：`apps`、`channels`、`routing-rules`、`config/gateway`、`orders`、`refunds`、`payment-reconciliations`、`webhook-deliveries`、`users`、`roles`、`monitoring/overview`。
-- 错误码集中定义在 [internal/platform/httpx/admin_codes.go](../internal/platform/httpx/admin_codes.go)，沿用现有小写命名（`invalid_request`、`order_not_found` 等），仅服务同仓 `web-admin`，不对外承诺。
+- 错误码集中定义在 [internal/platform/httpx/admin_codes.go](https://github.com/aurosk-star/starpay/blob/main/internal/platform/httpx/admin_codes.go)，沿用现有小写命名（`invalid_request`、`order_not_found` 等），仅服务同仓 `web-admin`，不对外承诺。
 
 ## 7. Go SDK（Stable）
 
@@ -271,7 +271,7 @@ SDK 行为承诺：非 2xx、`error != nil` 或 `code` 非 `ok` 时返回 `*APIE
 
 1. **测试接收端**：`/v1/test/webhook/*` 只在非 `production` 环境注册（`testRoutesEnabled`），并有单元测试覆盖。
 2. **收银台原始数据**：`PaymentResult.Raw` 改为 `json:"-"`，内部对账快照保留，浏览器不再收到渠道原始返回。
-3. **管理端错误码**：集中到 [internal/platform/httpx/admin_codes.go](../internal/platform/httpx/admin_codes.go)，94 处调用点统一改用常量；文档声明仅开放 API/Webhook 错误码对外稳定。
+3. **管理端错误码**：集中到 [internal/platform/httpx/admin_codes.go](https://github.com/aurosk-star/starpay/blob/main/internal/platform/httpx/admin_codes.go)，95 处调用点统一改用常量；文档声明仅开放 API/Webhook 错误码对外稳定。
 4. **限流响应头**：新增 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 与 429 的 `Retry-After`。
 5. **Webhook 重试表**：与 `maxDeliveryAttempts = 3` 对齐，只保留 10s、30s 两档延迟。
 6. **SDK Go 版本**：`sdk/go/go.mod` 提升到 `go 1.26.0` + `toolchain go1.26.11`，与主仓一致。
