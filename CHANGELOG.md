@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-29
+
 ### Added
 
 - 添加 tag 触发的自动发布 workflow，按 `CHANGELOG.md` 生成 GitHub Release。
@@ -13,6 +15,8 @@
 ### Changed
 
 - 将 Bun（Docker 构建镜像与 CI）统一升级到 1.4.5。
+- 升级 `github.com/redis/go-redis/v9` 到 9.24.0（支持 Redis 8.12，新增实验性 MultiDB 客户端）。
+- 升级 CodeQL Action 到 4.39.5（CodeQL bundle 2.27.6）与 `anchore/sbom-action` 到 0.24.4。
 
 ## [0.3.0] - 2026-11-24
 
@@ -56,5 +60,6 @@
 - 后端 `govulncheck`、前端 `bun audit`、完整历史密钥扫描和镜像高危漏洞扫描成为发布门禁。
 
 [Unreleased]: https://github.com/aurosk-star/starpay/commits/main
+[0.3.1]: https://github.com/aurosk-star/starpay/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aurosk-star/starpay/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurosk-star/starpay/releases/tag/v0.2.0
