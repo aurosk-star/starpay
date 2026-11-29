@@ -334,6 +334,12 @@ make web-test
 - 推送 `v*.*.*` tag 会触发 `Release` workflow，按 `CHANGELOG.md` 中对应版本段落生成 GitHub Release（缺少该段落时回退为自动生成的说明），同时触发多平台镜像发布
 - 可手动运行 `Release` workflow 并保持 `dry_run=true` 预演发布说明，不会创建 Release
 
+## 文档
+
+- [支付网关接入文档](docs/PAYMENT_GATEWAY_INTEGRATION.md)：接入流程、接口示例、Webhook 与验收清单
+- [公共 API 与 SDK 契约](docs/PUBLIC_CONTRACT.md)：对外契约清单、稳定性分级与 v1.0 收口项
+- [生产部署](docs/PRODUCTION_DEPLOYMENT.md)：部署脚本、备份恢复与运维检查
+
 ## 开源协作
 
 - 许可证：[Apache License 2.0](LICENSE)
