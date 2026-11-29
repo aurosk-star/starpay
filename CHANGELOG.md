@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 管理端错误码集中到 `httpx/admin_codes.go`，小写命名仅作为内部契约。
+- 开放 API 限流增加 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 与 `Retry-After` 响应头。
+- Webhook 重试延迟表与最大投递次数（3 次）对齐。
+- SDK 最低 Go 版本对齐主仓（`go 1.26.0` / `toolchain go1.26.11`）。
+- 契约文档补齐 `/v1/open/ping` 字段与 SDK 发布策略。
+
+### Security
+
+- `/v1/test/webhook/*` 仅在非 `production` 环境注册。
+- 收银台支付响应不再返回渠道原始数据（`PaymentResult.Raw`）。
+
 ## [0.3.1] - 2026-11-29
 
 ### Added

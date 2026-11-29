@@ -3,6 +3,7 @@ package httpx
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -94,11 +95,37 @@ func RateLimitMiddleware(options RateLimitOptions) gin.HandlerFunc {
 			ctx.Abort()
 			return
 		}
+		setRateLimitHeaders(ctx, config.Limit, count, config.Window)
 		if count > int64(config.Limit) {
+			ctx.Header("Retry-After", strconv.Itoa(retryAfterSeconds(config.Window)))
 			JSONError(ctx, http.StatusTooManyRequests, CodeRateLimited, "rate limit exceeded")
 			ctx.Abort()
 			return
 		}
 		ctx.Next()
 	}
+}
+
+// setRateLimitHeaders exposes the current quota so clients can back off before
+// hitting 429. Reset is an upper bound because the counter TTL is refreshed on
+// every request.
+func setRateLimitHeaders(ctx *gin.Context, limit int, count int64, window time.Duration) {
+	remaining := limit - int(count)
+	if remaining < 0 {
+		remaining = 0
+	}
+	ctx.Header("X-RateLimit-Limit", strconv.Itoa(limit))
+	ctx.Header("X-RateLimit-Remaining", strconv.Itoa(remaining))
+	ctx.Header("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(window).Unix(), 10))
+}
+
+func retryAfterSeconds(window time.Duration) int {
+	seconds := int(window / time.Second)
+	if window%time.Second != 0 {
+		seconds++
+	}
+	if seconds < 1 {
+		seconds = 1
+	}
+	return seconds
 }

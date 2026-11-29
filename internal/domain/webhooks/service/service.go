@@ -468,14 +468,8 @@ func retryDelay(attemptCount int) time.Duration {
 		return 10 * time.Second
 	case 2:
 		return 30 * time.Second
-	case 3:
-		return 2 * time.Minute
-	case 4:
-		return 10 * time.Minute
-	case 5:
-		return 30 * time.Minute
 	default:
-		return 2 * time.Hour
+		return 2 * time.Minute
 	}
 }
 

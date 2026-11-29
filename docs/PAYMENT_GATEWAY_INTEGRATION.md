@@ -57,6 +57,8 @@ sign = hex(hmac_sha256(app_secret, signing_string))
 
 开放 API 默认按 `app_id + HTTP method + route` 限流。默认每个应用每个接口每分钟 120 次，命中限流时返回 `RATE_LIMITED`。
 
+每个响应都会带上 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset`（Unix 秒，上界）；命中 429 时额外返回 `Retry-After`（秒），建议按该值退避重试。
+
 ### 2.1 密钥轮换和泄露处理
 
 `app_secret` 只会在应用创建或后台重置密钥时展示一次。业务方应存入自己的密钥管理系统，不应写入代码仓库或前端包。
@@ -69,6 +71,25 @@ V1 重置密钥会立即使旧密钥失效。建议流程：
 4. 验证通过后恢复正常支付请求。
 
 如果怀疑密钥泄露，应先禁用应用或重置密钥，再排查泄露来源。
+
+### 2.2 连通性检查
+
+`GET /v1/open/ping` 使用与其他开放 API 相同的签名参数，用于验证密钥和网络连通性：
+
+```json
+{
+  "code": "ok",
+  "message": "ok",
+  "data": {
+    "message": "pong",
+    "app_id": "app_xxx",
+    "request_id": "req_xxx"
+  },
+  "error": null
+}
+```
+
+`data.app_id` 回显鉴权通过的应用，`data.request_id` 回显本次请求的 `request_id`，便于对账排查。
 
 统一响应格式：
 
@@ -509,6 +530,8 @@ GET  /v1/open/refunds/by-merchant/:merchant_refund_no
   }
 }
 ```
+
+响应头会同时携带 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 和 `Retry-After`。
 
 ## 16. 接入验收清单
 

@@ -38,7 +38,7 @@ type updateGatewayConfigRequest struct {
 func (h Handler) GetGatewayConfig(ctx *gin.Context) {
 	cfg, err := h.service.GetGatewayConfig(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "get_gateway_config_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeGetGatewayConfigFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"gateway_config": serializeGatewayConfig(cfg)})
@@ -47,7 +47,7 @@ func (h Handler) GetGatewayConfig(ctx *gin.Context) {
 func (h Handler) GetPublicSiteConfig(ctx *gin.Context) {
 	cfg, err := h.service.GetGatewayConfig(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "get_site_config_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeGetSiteConfigFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"site_config": gin.H{
@@ -59,7 +59,7 @@ func (h Handler) GetPublicSiteConfig(ctx *gin.Context) {
 func (h Handler) UpdateGatewayConfig(ctx *gin.Context) {
 	var req updateGatewayConfigRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	cfg, err := h.service.UpdateGatewayConfig(ctx.Request.Context(), configsvc.UpdateGatewayConfigInput{
@@ -83,7 +83,7 @@ func (h Handler) UpdateGatewayConfig(ctx *gin.Context) {
 		if err != configsvc.ErrInvalidGatewayBaseURL {
 			status = http.StatusInternalServerError
 		}
-		httpx.JSONError(ctx, status, "update_gateway_config_failed", err.Error())
+		httpx.JSONError(ctx, status, httpx.AdminCodeUpdateGatewayConfigFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"gateway_config": serializeGatewayConfig(cfg)})

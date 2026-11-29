@@ -98,7 +98,7 @@ type PaymentResult struct {
 	PayURL           string         `json:"pay_url,omitempty"`
 	QRCode           string         `json:"qr_code,omitempty"`
 	FormHTML         string         `json:"form_html,omitempty"`
-	Raw              map[string]any `json:"raw,omitempty"`
+	Raw              map[string]any `json:"-"`
 }
 
 type NotifyInput struct {

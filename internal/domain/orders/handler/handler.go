@@ -77,7 +77,7 @@ func (h Handler) ListOrders(ctx *gin.Context) {
 		PageSize:        httpx.IntQuery(ctx, "page_size", 20),
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_orders_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListOrdersFailed, err.Error())
 		return
 	}
 	items := make([]gin.H, 0, len(result.Items))
@@ -95,12 +95,12 @@ func (h Handler) ListOrders(ctx *gin.Context) {
 func (h Handler) GetOrder(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_order_id", "invalid order id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidOrderID, "invalid order id")
 		return
 	}
 	order, err := h.service.FindOrder(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "order_not_found", "payment order not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeOrderNotFound, "payment order not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"order": serializeOrder(order)})
@@ -109,7 +109,7 @@ func (h Handler) GetOrder(ctx *gin.Context) {
 func (h Handler) CreateOrder(ctx *gin.Context) {
 	var req manageOrderRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	result, err := h.service.CreateOrderWithCheckoutToken(ctx.Request.Context(), ordersvc.ManageOrderInput{
@@ -129,7 +129,7 @@ func (h Handler) CreateOrder(ctx *gin.Context) {
 		Metadata:           req.Metadata,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "create_order_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeCreateOrderFailed, err.Error())
 		return
 	}
 	order := result.Order
@@ -145,12 +145,12 @@ func (h Handler) CreateOrder(ctx *gin.Context) {
 func (h Handler) UpdateOrder(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_order_id", "invalid order id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidOrderID, "invalid order id")
 		return
 	}
 	var req updateOrderRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	order, err := h.service.UpdateOrder(ctx.Request.Context(), id, ordersvc.UpdateOrderInput{
@@ -162,7 +162,7 @@ func (h Handler) UpdateOrder(ctx *gin.Context) {
 		Metadata:     req.Metadata,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "update_order_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeUpdateOrderFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"order": serializeOrder(order)})
@@ -171,12 +171,12 @@ func (h Handler) UpdateOrder(ctx *gin.Context) {
 func (h Handler) CloseOrder(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_order_id", "invalid order id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidOrderID, "invalid order id")
 		return
 	}
 	order, err := h.service.CloseOrder(ctx.Request.Context(), id)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "close_order_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeCloseOrderFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"order": serializeOrder(order)})

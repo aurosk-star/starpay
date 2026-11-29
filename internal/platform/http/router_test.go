@@ -20,3 +20,16 @@ func TestHealthzReturnsOK(t *testing.T) {
 		t.Fatalf("body = %q, want health JSON", recorder.Body.String())
 	}
 }
+
+func TestTestRoutesOnlyEnabledOutsideProduction(t *testing.T) {
+	for _, env := range []string{"production", "PRODUCTION", " prod ", "Production"} {
+		if testRoutesEnabled(env) {
+			t.Fatalf("test routes must be disabled for APP_ENV=%q", env)
+		}
+	}
+	for _, env := range []string{"", "local", "development", "test", "staging"} {
+		if !testRoutesEnabled(env) {
+			t.Fatalf("test routes should be enabled for APP_ENV=%q", env)
+		}
+	}
+}

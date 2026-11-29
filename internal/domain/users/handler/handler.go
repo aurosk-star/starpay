@@ -46,7 +46,7 @@ type manageUserRequest struct {
 func (h Handler) Setup(ctx *gin.Context) {
 	var req setupRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 
@@ -60,10 +60,10 @@ func (h Handler) Setup(ctx *gin.Context) {
 	})
 	if err != nil {
 		if err == usersvc.ErrSetupAlreadyDone {
-			httpx.JSONError(ctx, http.StatusConflict, "setup_completed", "setup already completed")
+			httpx.JSONError(ctx, http.StatusConflict, httpx.AdminCodeSetupCompleted, "setup already completed")
 			return
 		}
-		httpx.JSONError(ctx, http.StatusInternalServerError, "setup_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeSetupFailed, err.Error())
 		return
 	}
 	h.writeTokenResponse(ctx, pair)
@@ -72,7 +72,7 @@ func (h Handler) Setup(ctx *gin.Context) {
 func (h Handler) Login(ctx *gin.Context) {
 	var req loginRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	pair, err := h.service.Login(ctx.Request.Context(), usersvc.LoginInput{
@@ -82,7 +82,7 @@ func (h Handler) Login(ctx *gin.Context) {
 		IPAddress: ctx.ClientIP(),
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusUnauthorized, "invalid_credentials", "invalid username or password")
+		httpx.JSONError(ctx, http.StatusUnauthorized, httpx.AdminCodeInvalidCredentials, "invalid username or password")
 		return
 	}
 	h.writeTokenResponse(ctx, pair)
@@ -91,12 +91,12 @@ func (h Handler) Login(ctx *gin.Context) {
 func (h Handler) Refresh(ctx *gin.Context) {
 	refreshToken, err := ctx.Cookie(h.authCfg.RefreshCookieName)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusUnauthorized, "invalid_refresh_token", "missing refresh token")
+		httpx.JSONError(ctx, http.StatusUnauthorized, httpx.AdminCodeInvalidRefreshToken, "missing refresh token")
 		return
 	}
 	pair, err := h.service.Refresh(ctx.Request.Context(), refreshToken, ctx.Request.UserAgent(), ctx.ClientIP())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusUnauthorized, "invalid_refresh_token", "invalid refresh token")
+		httpx.JSONError(ctx, http.StatusUnauthorized, httpx.AdminCodeInvalidRefreshToken, "invalid refresh token")
 		return
 	}
 	h.writeTokenResponse(ctx, pair)
@@ -105,7 +105,7 @@ func (h Handler) Refresh(ctx *gin.Context) {
 func (h Handler) Logout(ctx *gin.Context) {
 	refreshToken, _ := ctx.Cookie(h.authCfg.RefreshCookieName)
 	if err := h.service.Logout(ctx.Request.Context(), refreshToken); err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "logout_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeLogoutFailed, err.Error())
 		return
 	}
 	h.clearRefreshCookie(ctx)
@@ -115,12 +115,12 @@ func (h Handler) Logout(ctx *gin.Context) {
 func (h Handler) Me(ctx *gin.Context) {
 	userID, ok := ctx.Get(httpx.ContextUserID)
 	if !ok {
-		httpx.JSONError(ctx, http.StatusUnauthorized, "unauthorized", "missing user context")
+		httpx.JSONError(ctx, http.StatusUnauthorized, httpx.AdminCodeUnauthorized, "missing user context")
 		return
 	}
 	user, err := h.service.FindByID(ctx.Request.Context(), userID.(int))
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusNotFound, "user_not_found", "user not found")
+		httpx.JSONError(ctx, http.StatusNotFound, httpx.AdminCodeUserNotFound, "user not found")
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"user": serializeUser(user)})
@@ -129,7 +129,7 @@ func (h Handler) Me(ctx *gin.Context) {
 func (h Handler) ListUsers(ctx *gin.Context) {
 	users, err := h.service.ListUsers(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_users_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListUsersFailed, err.Error())
 		return
 	}
 	items := make([]gin.H, 0, len(users))
@@ -142,11 +142,11 @@ func (h Handler) ListUsers(ctx *gin.Context) {
 func (h Handler) CreateUser(ctx *gin.Context) {
 	var req manageUserRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	if req.Password == "" {
-		httpx.JSONError(ctx, http.StatusBadRequest, "password_required", "password is required")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodePasswordRequired, "password is required")
 		return
 	}
 	user, err := h.service.CreateUser(ctx.Request.Context(), usersvc.ManageUserInput{
@@ -158,7 +158,7 @@ func (h Handler) CreateUser(ctx *gin.Context) {
 		RoleIDs:     req.RoleIDs,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "create_user_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeCreateUserFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusCreated, gin.H{"user": serializeUser(user)})
@@ -167,12 +167,12 @@ func (h Handler) CreateUser(ctx *gin.Context) {
 func (h Handler) UpdateUser(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_user_id", "invalid user id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidUserID, "invalid user id")
 		return
 	}
 	var req manageUserRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_request", err.Error())
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidRequest, err.Error())
 		return
 	}
 	user, err := h.service.UpdateUser(ctx.Request.Context(), id, usersvc.ManageUserInput{
@@ -184,7 +184,7 @@ func (h Handler) UpdateUser(ctx *gin.Context) {
 		RoleIDs:     req.RoleIDs,
 	})
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "update_user_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeUpdateUserFailed, err.Error())
 		return
 	}
 	httpx.JSONOK(ctx, http.StatusOK, gin.H{"user": serializeUser(user)})
@@ -193,11 +193,11 @@ func (h Handler) UpdateUser(ctx *gin.Context) {
 func (h Handler) DeleteUser(ctx *gin.Context) {
 	id, err := parseID(ctx)
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusBadRequest, "invalid_user_id", "invalid user id")
+		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeInvalidUserID, "invalid user id")
 		return
 	}
 	if err := h.service.DeleteUser(ctx.Request.Context(), id); err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "delete_user_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeDeleteUserFailed, err.Error())
 		return
 	}
 	httpx.JSONNoContent(ctx)
@@ -206,7 +206,7 @@ func (h Handler) DeleteUser(ctx *gin.Context) {
 func (h Handler) ListRoles(ctx *gin.Context) {
 	roles, err := h.service.ListRoles(ctx.Request.Context())
 	if err != nil {
-		httpx.JSONError(ctx, http.StatusInternalServerError, "list_roles_failed", err.Error())
+		httpx.JSONError(ctx, http.StatusInternalServerError, httpx.AdminCodeListRolesFailed, err.Error())
 		return
 	}
 	items := make([]gin.H, 0, len(roles))

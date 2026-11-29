@@ -14,7 +14,7 @@
 | 收银台 API | `/v1/checkout/*`、`/v1/public/site-config` | 同仓收银台前端 | Internal |
 | 管理后台 API | `/v1/admin/*` | 同仓 `web-admin` | Internal |
 | 通道回调 | `/v1/channel/notify` | 支付宝/微信/PayPal | Internal（按渠道适配） |
-| 测试接收端 | `/v1/test/webhook/*` | 仅开发/联调 | 非契约（见 9.1） |
+| 测试接收端 | `/v1/test/webhook/*` | 仅开发/联调 | 非契约（`APP_ENV=production` 不注册） |
 
 约定：
 
@@ -99,6 +99,10 @@
 | GET | `/v1/open/refunds/by-merchant/:merchant_refund_no` | 200 | 按商户退款单号查询 |
 | GET | `/v1/open/ping` | 200 | 连通性检查，返回 `message`、`app_id`、`request_id` |
 
+### 3.2.1 限流响应头
+
+每次开放 API 响应都会带 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset`（Unix 秒，上界）；命中 429 时额外返回 `Retry-After`（秒）。由于计数窗口按请求滑动刷新，`Reset` 是上界而非精确值。
+
 ### 3.3 数据模型
 
 订单字段（[sdk/go/types.go](../sdk/go/types.go) 同步维护）：
@@ -182,18 +186,20 @@
 | --- | --- | --- |
 | GET | `/v1/checkout/orders/:gateway_order_no` | 收银台订单详情 `{title, order}` |
 | GET | `/v1/checkout/orders/:gateway_order_no/methods` | 可用支付方式 `{locked, selected_method, methods[]}` |
-| POST | `/v1/checkout/orders/:gateway_order_no/pay` | 发起支付 `{payment:{status, channel, pay_method, pay_url, qr_code, form_html, raw}}` |
+| POST | `/v1/checkout/orders/:gateway_order_no/pay` | 发起支付 `{payment:{status, channel, pay_method, pay_url, qr_code, form_html}}` |
 | GET | `/v1/checkout/paypal/return` | PayPal 回跳捕获并 302 到结果页 |
 | GET | `/v1/public/site-config` | 公开站点配置（无鉴权） |
 
 `methods[]` 元素：`pay_method`、`channel`、`channel_account_id`、`label`、`enabled`、`pay_mode`，命中路由时附 `rule_id`、`target_id`。
+
+渠道原始返回（`PaymentResult.Raw`）仅用于内部对账快照，不对外序列化。
 
 ## 6. 管理后台 API（Internal）
 
 - 认证：`Authorization: Bearer <access_token>`；令牌通过 `POST /v1/admin/auth/login` 获取，刷新走 HttpOnly Cookie（`REFRESH_COOKIE_NAME`）。
 - 首次初始化：`POST /v1/admin/setup`，成功后再次调用返回 `setup_completed`。
 - 资源：`apps`、`channels`、`routing-rules`、`config/gateway`、`orders`、`refunds`、`payment-reconciliations`、`webhook-deliveries`、`users`、`roles`、`monitoring/overview`。
-- 错误码目前使用小写字符串（如 `invalid_request`、`order_not_found`），与开放 API 的大写码不统一（见 9.2）。
+- 错误码集中定义在 [internal/platform/httpx/admin_codes.go](../internal/platform/httpx/admin_codes.go)，沿用现有小写命名（`invalid_request`、`order_not_found` 等），仅服务同仓 `web-admin`，不对外承诺。
 
 ## 7. Go SDK（Stable）
 
@@ -219,6 +225,12 @@ client, err := paygateway.NewClient(paygateway.Config{
 - 错误码常量：`Code*`
 
 SDK 行为承诺：非 2xx、`error != nil` 或 `code` 非 `ok` 时返回 `*APIError`；响应无法解析为封套时返回 `INVALID_RESPONSE` 并保留 `ResponseBody`（截断 4KB）。
+
+版本与发布：
+
+- 最低 Go 版本与主仓一致（`go 1.26.0`，toolchain `go1.26.11`）。
+- SDK 以独立仓库 `github.com/zmoyi/starpay-go` 发布，使用 `vX.Y.Z` tag；主仓 tag 与 SDK tag 相互独立。
+- 主仓 `sdk/go` 是 SDK 源码的唯一来源，发布时需要同步到该仓库。
 
 ## 8. 配置契约（Stable）
 
@@ -253,26 +265,26 @@ SDK 行为承诺：非 2xx、`error != nil` 或 `code` 非 `ok` 时返回 `*APIE
 
 部署契约：容器监听 `8080`，健康检查 `GET /healthz`；前端静态资源内嵌在二进制中。
 
-## 9. 升到 v1.0.0 前需收口的问题
+## 9. v1.0 收口状态
 
-### 9.1 高优先级
+本轮已完成的收口项：
 
-1. **测试接收端在生产可访问**：`/v1/test/webhook/*` 在 [router.go](../internal/platform/http/router.go) 的 `NewBaseRouter` 中无条件注册。建议按 `APP_ENV` 关闭或仅在构建标签下启用。
-2. **收银台 `payment.raw` 暴露渠道原始返回**：`PaymentResult.Raw` 会原样返回给浏览器，可能包含渠道内部字段。建议在 1.0 前移出响应或明确标注不稳定。
-3. **错误码命名体系不统一**：开放 API 用大写常量，管理端用散落的小写字符串（`unauthorized`、`invalid_request`、`update_app_failed` 等）。建议管理端错误码集中常量化，并在文档声明"仅开放 API/Webhook 错误码对外稳定"。
-4. **SDK 模块路径与仓库不一致**：模块是 `github.com/zmoyi/starpay-go`，主仓是 `aurosk-star/starpay`。需要确定 1.0 的发布渠道（独立仓库 / 子目录 tag `sdk/go/vX.Y.Z`）与 tag 策略。
-5. **SDK Go 版本基线落后**：`sdk/go/go.mod` 为 `go 1.22` + `toolchain go1.26.6`，与主仓 `1.26.11` 不一致。1.0 前应统一最低 Go 版本。
+1. **测试接收端**：`/v1/test/webhook/*` 只在非 `production` 环境注册（`testRoutesEnabled`），并有单元测试覆盖。
+2. **收银台原始数据**：`PaymentResult.Raw` 改为 `json:"-"`，内部对账快照保留，浏览器不再收到渠道原始返回。
+3. **管理端错误码**：集中到 [internal/platform/httpx/admin_codes.go](../internal/platform/httpx/admin_codes.go)，94 处调用点统一改用常量；文档声明仅开放 API/Webhook 错误码对外稳定。
+4. **限流响应头**：新增 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 与 429 的 `Retry-After`。
+5. **Webhook 重试表**：与 `maxDeliveryAttempts = 3` 对齐，只保留 10s、30s 两档延迟。
+6. **SDK Go 版本**：`sdk/go/go.mod` 提升到 `go 1.26.0` + `toolchain go1.26.11`，与主仓一致。
+7. **`/v1/open/ping` 字段**：`message`、`app_id`、`request_id` 已写入接入文档与本文。
 
-### 9.2 中低优先级
+仍需人工推进：
 
-6. **限流无响应头**：429 时仅有 `RATE_LIMITED` 封套，没有 `Retry-After` / `X-RateLimit-*`，商户无法平滑退避。
-7. **重试延迟表存在不可达分支**：`maxDeliveryAttempts = 3`，但 `retryDelay` 定义了 5 档（最长 2h），实际只会用到 10s、30s。要么提高重试次数，要么精简表。
-8. **管理端错误码混用**：同一层混用 httpx 大写码与自定义小写码，前端错误处理只能按 message 兜底。
-9. **`/v1/open/ping` 返回字段**：`app_id`、`request_id` 已算事实契约，但未写入接入文档的正式字段表，建议补齐。
+- **SDK 发布同步**：SDK 以 `github.com/zmoyi/starpay-go` 独立仓库发布，主仓 tag 时需同步 `sdk/go`（当前为手动流程，若要自动化需配置对应的仓库凭据）。
+- **OpenAPI 描述文件**（可选）：生成 `openapi.yaml` 并在 CI 校验，可进一步固化契约。
 
 ## 10. 契约测试与变更流程建议
 
 - **契约测试**：在 `sdk/go` 增加"路由与模型对照"测试（用 `httptest` 或共享 JSON 样例），确保 SDK 序列化字段与后端 `serializeOrder` / `serializeRefund` 一致；对错误码常量做对照，防止两侧漂移。
 - **OpenAPI 描述文件**：如要 1.0 承诺稳定，建议生成 `openapi.yaml` 并以 CI 校验路由与文档一致。
 - **弃用流程**：破坏性变更先在小版本加弃用告警，至少保留 1 个 minor 周期，再于下个主版本移除。
-- **发布**：`v1.0.0` 前完成第 9.1 节 1–5 项；中低优先级可排入 1.x。
+- **发布**：`v1.0.0` 前完成第 9 节"仍需人工推进"项。
