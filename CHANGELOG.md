@@ -11,6 +11,7 @@
 ### Added
 
 - 添加 tag 触发的自动发布 workflow，按 `CHANGELOG.md` 生成 GitHub Release。
+- 添加公共 API 与 SDK 契约文档（`docs/PUBLIC_CONTRACT.md`）。
 
 ### Changed
 
