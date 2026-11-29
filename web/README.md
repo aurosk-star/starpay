@@ -1,6 +1,6 @@
 # Starpay Web
 
-Starpay 的 React 管理后台和收银台，使用 Bun 1.3.13、Rsbuild、Tailwind CSS 和 shadcn/ui 源码组件。
+Starpay 的 React 管理后台和收银台，使用 Bun 1.4.5、Rsbuild、Tailwind CSS 和 shadcn/ui 源码组件。
 
 管理后台采用 shadcn-admin 风格的响应式 shell；业务 API、路由和认证状态仍由本仓库维护。上游项目的 MIT 归属和完整许可文本见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 

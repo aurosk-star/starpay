@@ -10,6 +10,10 @@
 
 - 添加 tag 触发的自动发布 workflow，按 `CHANGELOG.md` 生成 GitHub Release。
 
+### Changed
+
+- 将 Bun（Docker 构建镜像与 CI）统一升级到 1.4.5。
+
 ## [0.3.0] - 2026-11-24
 
 ### Added

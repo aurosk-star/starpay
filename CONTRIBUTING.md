@@ -4,11 +4,11 @@
 
 ## 开发环境
 
-需要 Go 1.26.6、Bun 1.3.13、Docker 和 Docker Compose v2。
+需要 Go 1.26.11、Bun 1.4.5、Docker 和 Docker Compose v2。
 
 ```bash
 go mod download
-cd web && bun install --frozen-lockfile && cd ..
+cd web-admin && bun install --frozen-lockfile && cd ..
 make db-up
 make dev
 ```

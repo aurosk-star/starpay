@@ -31,7 +31,7 @@
 - PostgreSQL：主数据存储
 - Redis：缓存、队列和异步协调
 - Casbin：后台 RBAC
-- Bun 1.3.14（`web-admin`）/ 1.3.13（`web`）+ React + Rsbuild + TanStack Router：管理后台和收银台前端
+- Bun 1.4.5 + React + Rsbuild + TanStack Router：管理后台和收银台前端
 - shadcn/ui + Tailwind CSS：前端组件和样式
 - 基于 [shadcn-admin](https://github.com/satnaing/shadcn-admin) 的独立管理后台（MIT，归属与许可文本见 [`web-admin/THIRD_PARTY_NOTICES.md`](web-admin/THIRD_PARTY_NOTICES.md)）
 - Docker Compose：本地依赖和容器化运行
@@ -59,7 +59,7 @@
 
 ## 五分钟启动
 
-需要 Go 1.26.11、Bun 1.3.14、Docker 和 Docker Compose v2。
+需要 Go 1.26.11、Bun 1.4.5、Docker 和 Docker Compose v2。
 
 准备环境文件：
 
