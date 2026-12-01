@@ -24,6 +24,11 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags webui -trimpa
 
 FROM alpine:3.24.4
 
+# Pull patched OpenSSL libraries from the Alpine 3.24 repository so the
+# runtime image does not ship known HIGH vulnerabilities between base image
+# rebuilds.
+RUN apk add --no-cache --upgrade libcrypto3 libssl3
+
 WORKDIR /app
 COPY --from=go-builder /out/payment-gateway /app/payment-gateway
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /licenses/
