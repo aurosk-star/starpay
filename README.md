@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/aurosk-star/starpay/actions/workflows/ci.yml/badge.svg)](https://github.com/aurosk-star/starpay/actions/workflows/ci.yml)
 [![Security](https://github.com/aurosk-star/starpay/actions/workflows/security.yml/badge.svg)](https://github.com/aurosk-star/starpay/actions/workflows/security.yml)
+[![Docs](https://github.com/aurosk-star/starpay/actions/workflows/docs.yml/badge.svg)](https://aurosk-star.github.io/starpay/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 统一支付网关，提供接入应用管理、支付订单、收银台、支付通道适配、通道路由、平台异步通知入口、业务 Webhook 投递和后台管理控制台。
@@ -54,6 +55,7 @@
 - `ent/`：Ent 生成代码
 - `web-admin/`：基于 shadcn-admin 的新 React 管理后台（生产镜像默认使用）
 - `web/`：旧版 React 管理后台和收银台，作为迁移期间的回退版本
+- `docs/`：VitePress 中英双语文档站源码（接入、契约、部署），构建后发布到 GitHub Pages
 
 每个业务域按 `handler/`、`router/`、`service/`、`repository/`、`test/` 分层组织。
 
@@ -323,6 +325,19 @@ make web-test
 - `govulncheck`、`bun audit` 与镜像 Trivy HIGH/CRITICAL 扫描均无未修复告警
 - `frontend` CI 的单元测试改为 `bun test test/*.test.mts`，与本地 `make web-test` 保持一致
 
+### 公共契约收口（v0.4.0）
+
+- `/v1/test/webhook/*` 仅在非 `production` 环境注册；收银台支付响应不再返回渠道原始数据
+- 管理端错误码集中到 `httpx/admin_codes.go`；开放 API 限流增加 `X-RateLimit-*` 与 `Retry-After`
+- Webhook 重试延迟表与 3 次投递上限对齐；SDK 最低 Go 版本对齐主仓
+- `/v1/open/ping` 字段与 SDK 发布策略写入契约文档
+
+### 中英双语文档站
+
+- 基于 VitePress + shadcn 风格主题，提供接入、契约、部署三份文档的中英文版本
+- 推送 main 自动构建并部署到 <https://aurosk-star.github.io/starpay/>；PR 只做构建与死链校验
+- 本地预览：`cd docs && bun install && bun run dev`
+
 ### 测试现状
 
 - `web-admin` 的自动化测试暂未纳入 CI，CI 门禁为 typecheck、build 和依赖审计
@@ -333,6 +348,7 @@ make web-test
 
 - 推送 `v*.*.*` tag 会触发 `Release` workflow，按 `CHANGELOG.md` 中对应版本段落生成 GitHub Release（缺少该段落时回退为自动生成的说明），同时触发多平台镜像发布
 - 可手动运行 `Release` workflow 并保持 `dry_run=true` 预演发布说明，不会创建 Release
+- 推送 main 时 `Docs` workflow 会自动构建并部署文档站；PR 只做构建校验
 
 ## 文档
 

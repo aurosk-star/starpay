@@ -6,9 +6,13 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Added
 
-- 新增 VitePress 中英双语文档站（接入、契约、部署），通过 GitHub Pages 发布。
+- 新增 VitePress 中英双语文档站（接入、契约、部署），采用 shadcn 风格主题，通过 GitHub Pages 自动发布：<https://aurosk-star.github.io/starpay/>。
+- README 增加在线文档入口、Docs 徽章和本地预览命令。
+- 新增 `docs` CI job：PR 构建校验，main 推送自动部署。
 
 ### Changed
 
@@ -78,6 +82,7 @@
 - 后端 `govulncheck`、前端 `bun audit`、完整历史密钥扫描和镜像高危漏洞扫描成为发布门禁。
 
 [Unreleased]: https://github.com/aurosk-star/starpay/commits/main
+[0.4.0]: https://github.com/aurosk-star/starpay/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aurosk-star/starpay/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aurosk-star/starpay/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/aurosk-star/starpay/releases/tag/v0.2.0
