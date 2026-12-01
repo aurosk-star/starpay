@@ -1,17 +1,6 @@
 name: Publish container image
 
 on:
-  pull_request:
-    paths:
-      - .github/workflows/publish-image.yml
-      - Dockerfile
-      - go.mod
-      - go.sum
-      - cmd/**
-      - ent/**
-      - internal/**
-      - web-admin/**
-      - web/**
   push:
     branches: [main]
     tags: ["v*.*.*"]
@@ -39,7 +28,6 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
@@ -47,7 +35,6 @@ jobs:
           password: ${{ github.token }}
 
       - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: docker.io
@@ -76,7 +63,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -85,7 +72,6 @@ jobs:
           sbom: true
 
       - name: Attest GHCR image
-        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-name: ghcr.io/aurosk-star/starpay
@@ -93,7 +79,6 @@ jobs:
           push-to-registry: true
 
       - name: Verify published manifests
-        if: github.event_name != 'pull_request'
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
