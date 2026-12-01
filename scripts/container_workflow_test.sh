@@ -5,6 +5,7 @@ set -euo pipefail
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 workflow="$repo_root/.github/workflows/publish-image.yml"
 ci_workflow="$repo_root/.github/workflows/ci.yml"
+security_workflow="$repo_root/.github/workflows/security.yml"
 dockerfile="$repo_root/Dockerfile"
 
 fail() {
@@ -20,7 +21,15 @@ require_text() {
 
 [[ -f "$workflow" ]] || fail "missing $workflow"
 
-require_text "$workflow" "pull_request:"
+if grep -Fq 'pull_request:' "$workflow"; then
+  fail "publish-image must not run on pull_request; PR image builds are covered by security image-scan"
+fi
+require_text "$security_workflow" "pull_request:"
+require_text "$security_workflow" "image-scan:"
+require_text "$ci_workflow" "  docs:"
+require_text "$ci_workflow" "  deploy-docs:"
+[[ ! -f "$repo_root/.github/workflows/docs.yml" ]] || fail "docs workflow should be merged into ci.yml"
+
 require_text "$workflow" "branches: [main]"
 require_text "$workflow" 'tags: ["v*.*.*"]'
 require_text "$workflow" "workflow_dispatch:"
@@ -40,7 +49,7 @@ require_text "$workflow" "type=sha,prefix=sha-"
 require_text "$workflow" "platforms: linux/amd64,linux/arm64"
 require_text "$workflow" "provenance: mode=max"
 require_text "$workflow" "sbom: true"
-require_text "$workflow" "push: \${{ github.event_name != 'pull_request' }}"
+require_text "$workflow" "push: true"
 require_text "$ci_workflow" "bash scripts/container_workflow_test.sh"
 require_text "$dockerfile" 'FROM --platform=$BUILDPLATFORM oven/bun:'
 require_text "$dockerfile" 'FROM --platform=$BUILDPLATFORM golang:'

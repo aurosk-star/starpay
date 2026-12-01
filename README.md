@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/aurosk-star/starpay/actions/workflows/ci.yml/badge.svg)](https://github.com/aurosk-star/starpay/actions/workflows/ci.yml)
 [![Security](https://github.com/aurosk-star/starpay/actions/workflows/security.yml/badge.svg)](https://github.com/aurosk-star/starpay/actions/workflows/security.yml)
-[![Docs](https://github.com/aurosk-star/starpay/actions/workflows/docs.yml/badge.svg)](https://aurosk-star.github.io/starpay/)
+[![Docs](https://img.shields.io/badge/docs-online-brightgreen)](https://aurosk-star.github.io/starpay/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 统一支付网关，提供接入应用管理、支付订单、收银台、支付通道适配、通道路由、平台异步通知入口、业务 Webhook 投递和后台管理控制台。
@@ -338,6 +338,12 @@ make web-test
 - 推送 main 自动构建并部署到 <https://aurosk-star.github.io/starpay/>；PR 只做构建与死链校验
 - 本地预览：`cd docs && bun install && bun run dev`
 
+### CI 精简
+
+- 文档站构建并入 `CI`（`docs` + `deploy-docs`），PR 上只构建、main 上部署
+- `Publish container image` 移除 PR 触发，避免每个 PR 重复多平台构建
+- Security 的镜像 job 更名为 `image-scan`，与发布流水线区分
+
 ### 测试现状
 
 - `web-admin` 的自动化测试暂未纳入 CI，CI 门禁为 typecheck、build 和依赖审计
@@ -348,7 +354,8 @@ make web-test
 
 - 推送 `v*.*.*` tag 会触发 `Release` workflow，按 `CHANGELOG.md` 中对应版本段落生成 GitHub Release（缺少该段落时回退为自动生成的说明），同时触发多平台镜像发布
 - 可手动运行 `Release` workflow 并保持 `dry_run=true` 预演发布说明，不会创建 Release
-- 推送 main 时 `Docs` workflow 会自动构建并部署文档站；PR 只做构建校验
+- 推送 main 时 CI 的 `docs` job 会构建文档站并由 `deploy-docs` 部署到 GitHub Pages；PR 只做构建校验
+- `Publish container image` 只在 main 与 `v*.*.*` tag 上运行，PR 的镜像构建与扫描由 Security 的 `image-scan` 负责
 
 ## 文档
 
