@@ -16,6 +16,7 @@
 
 ### Changed
 
+- 运行镜像构建时执行 `apk upgrade --no-cache`，保持 Alpine 3.24 补丁级更新（openssl、busybox 等）。
 - 精简 CI：文档站构建并入 `CI`（`docs` / `deploy-docs`），`Publish container image` 移除 PR 触发，Security 镜像 job 更名为 `image-scan`。
 - 管理端错误码集中到 `httpx/admin_codes.go`，小写命名仅作为内部契约。
 - 开放 API 限流增加 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 与 `Retry-After` 响应头。
