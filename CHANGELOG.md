@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-09
+
+### Changed
+
+- 精简 CI：文档站构建并入 `CI`（`docs` / `deploy-docs`），`Publish container image` 移除 PR 触发，Security 镜像 job 更名为 `image-scan`。
+- 升级 github-actions 组：`setup-node` 7.2.0、`configure-pages` 6.0.0、`upload-pages-artifact` 5.0.0、`deploy-pages` 5.0.1。
+- 升级 Go 依赖：`go-sql-driver/mysql` 1.11.0、`golang-jwt/jwt/v5` 5.4.0、`redis/go-redis/v9` 9.24.1、`golang.org/x/crypto` 0.60.0、`golang.org/x/net` 0.63.0。
+
+### Security
+
+- 运行镜像构建时执行 `apk upgrade --no-cache`，修复 Trivy 报告的 busybox `CVE-2026-140044`（HIGH），并保持 Alpine 3.24 补丁级更新（openssl、busybox 等）。
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
@@ -16,8 +28,6 @@
 
 ### Changed
 
-- 运行镜像构建时执行 `apk upgrade --no-cache`，保持 Alpine 3.24 补丁级更新（openssl、busybox 等）。
-- 精简 CI：文档站构建并入 `CI`（`docs` / `deploy-docs`），`Publish container image` 移除 PR 触发，Security 镜像 job 更名为 `image-scan`。
 - 管理端错误码集中到 `httpx/admin_codes.go`，小写命名仅作为内部契约。
 - 开放 API 限流增加 `X-RateLimit-Limit`、`X-RateLimit-Remaining`、`X-RateLimit-Reset` 与 `Retry-After` 响应头。
 - Webhook 重试延迟表与最大投递次数（3 次）对齐。
@@ -84,6 +94,7 @@
 - 后端 `govulncheck`、前端 `bun audit`、完整历史密钥扫描和镜像高危漏洞扫描成为发布门禁。
 
 [Unreleased]: https://github.com/aurosk-star/starpay/commits/main
+[0.4.1]: https://github.com/aurosk-star/starpay/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/aurosk-star/starpay/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aurosk-star/starpay/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aurosk-star/starpay/compare/v0.2.0...v0.3.0
