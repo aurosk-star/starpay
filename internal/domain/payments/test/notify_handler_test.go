@@ -27,6 +27,7 @@ import (
 	wechatprovider "payment-gateway/internal/domain/payments/provider/wechat"
 	paymentrouter "payment-gateway/internal/domain/payments/router"
 	paymentsvc "payment-gateway/internal/domain/payments/service"
+	reconciliationsvc "payment-gateway/internal/domain/reconciliations/service"
 	webhookrepo "payment-gateway/internal/domain/webhooks/repository"
 	webhooksvc "payment-gateway/internal/domain/webhooks/service"
 
@@ -119,6 +120,67 @@ func TestNotifyHandlerMarksOrderPaidAndReturnsAlipaySuccess(t *testing.T) {
 	}
 	if deliveries[0].EventType != webhooksvc.EventPaymentSucceeded || deliveries[0].TargetURL != "https://merchant.example.com/payment/webhook" {
 		t.Fatalf("delivery = %#v, want payment.succeeded to merchant notify url", deliveries[0])
+	}
+}
+
+func TestNotifyHandlerRecordsLatePaymentWithoutReopeningClosedOrder(t *testing.T) {
+	gin.SetMode(gin.ReleaseMode)
+	ctx := t.Context()
+	client := enttest.Open(t, dialect.SQLite, "file:late_notify_closed?mode=memory&cache=shared&_fk=1")
+	defer client.Close()
+	createEnabledAppWithNotifyURL(t, client, "late", "https://merchant.example.com/webhook")
+	orders := ordersvc.New(client, ordersvc.WithWebhookService(webhooksvc.New(client)))
+	order, err := orders.CreateOrder(ctx, ordersvc.ManageOrderInput{
+		AppID: "late", MerchantOrderNo: "late", Subject: "Late callback", Amount: 100, Currency: "CNY",
+		PayMethod: "alipay", Channel: "alipay",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	channels := channelrepo.New(client)
+	account, err := channels.Create(ctx, channelrepo.CreateChannelAccountInput{
+		Channel: "alipay", Name: "Alipay", Enabled: true, Env: "sandbox", Config: map[string]any{"app_id": "late"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.PaymentOrder.UpdateOneID(order.ID).SetChannelAccountID(account.ID).Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := orders.CloseOrder(ctx, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	count, err := client.PaymentCloseCheck.Query().Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("close-check count = %d, err = %v", count, err)
+	}
+	provider := &fakeNotifyProvider{channel: "alipay", result: &paymentprovider.NotifyResult{
+		Channel: "alipay", GatewayOrderNo: order.GatewayOrderNo, ChannelTradeNo: "late_trade",
+		Status: "paid", Amount: 100, Currency: "CNY",
+	}}
+	payments := paymentsvc.New(paymentsvc.WithChannelRepository(channels), paymentsvc.WithProvider(provider))
+	router := gin.New()
+	paymentrouter.RegisterNotify(router.Group("/v1/channel"), paymenthandler.NewNotify(payments, orders, reconciliationsvc.New(client)))
+	for range 2 {
+		req := httptest.NewRequest(http.MethodPost, "/v1/channel/notify", strings.NewReader("out_trade_no="+order.GatewayOrderNo))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, req)
+		if response.Body.String() != "success" {
+			t.Fatalf("callback response = %s", response.Body.String())
+		}
+	}
+	items, err := client.PaymentDiscrepancy.Query().All(ctx)
+	if err != nil || len(items) != 1 || items[0].Kind != "closed_but_paid" {
+		t.Fatalf("discrepancies = %#v, err = %v", items, err)
+	}
+	updated, err := orders.FindOrder(ctx, order.ID)
+	if err != nil || updated.Status != "closed" {
+		t.Fatalf("order = %#v, err = %v", updated, err)
+	}
+	_, total, err := webhookrepo.New(client).ListEvents(ctx, webhookrepo.ListEventsInput{EventType: webhooksvc.EventPaymentSucceeded})
+	if err != nil || total != 0 {
+		t.Fatalf("unexpected payment success event: total=%d err=%v", total, err)
 	}
 }
 

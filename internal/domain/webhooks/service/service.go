@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -33,6 +34,8 @@ const ResourcePaymentOrder = "payment_order"
 const ResourceRefund = "refund"
 const maxDeliveryAttempts = 3
 const maxResponseBodyBytes = 4096
+const deliveryClaimLease = 30 * time.Second
+const deliveryHTTPTimeout = 10 * time.Second
 const (
 	webhookEventIDHeader    = "X-Pay-Gateway-Event-Id"
 	webhookTimestampHeader  = "X-Pay-Gateway-Timestamp"
@@ -46,8 +49,12 @@ var ErrEventTypeRequired = errors.New("event_type is required")
 var ErrAppIDRequired = errors.New("app_id is required")
 var ErrResourceTypeRequired = errors.New("resource_type is required")
 var ErrResourceIDRequired = errors.New("resource_id is required")
+var ErrRetryActorRequired = errors.New("webhook retry operator is required")
+var ErrRetryReasonRequired = errors.New("webhook retry reason is required")
+var ErrRetryReasonTooLong = errors.New("webhook retry reason exceeds 1000 characters")
 
 type Service struct {
+	client              *ent.Client
 	apps                repository.Repository
 	webhooks            webhookrepo.Repository
 	now                 func() time.Time
@@ -86,6 +93,7 @@ func WithSecretEncryptionKey(key string) Option {
 
 func New(client *ent.Client, opts ...Option) Service {
 	svc := Service{
+		client:              client,
 		apps:                repository.New(client),
 		webhooks:            webhookrepo.New(client),
 		now:                 time.Now,
@@ -104,6 +112,7 @@ func (s Service) IsZero() bool {
 
 func (s Service) WithTransactionalClient(client *ent.Client) Service {
 	clone := s
+	clone.client = client
 	clone.apps = repository.New(client)
 	clone.webhooks = webhookrepo.New(client)
 	clone.enqueuer = nil
@@ -279,6 +288,11 @@ type ListDeliveriesResult struct {
 	PageSize int                    `json:"page_size"`
 }
 
+type RetryDeliveryInput struct {
+	OperatorID int
+	Reason     string
+}
+
 func (s Service) ListDeliveries(ctx context.Context, input ListDeliveriesInput) (*ListDeliveriesResult, error) {
 	items, total, err := s.webhooks.ListDeliveries(ctx, webhookrepo.ListDeliveriesInput{
 		AppID:          strings.TrimSpace(input.AppID),
@@ -308,28 +322,58 @@ func (s Service) ListDeliveries(ctx context.Context, input ListDeliveriesInput) 
 	return &ListDeliveriesResult{Items: items, Total: total, Page: page, PageSize: pageSize}, nil
 }
 
-func (s Service) RetryDelivery(ctx context.Context, id int) (*ent.WebhookDelivery, error) {
-	delivery, err := s.webhooks.ResetDeliveryForRetry(ctx, id, s.now())
+func (s Service) RetryDelivery(ctx context.Context, id int, input RetryDeliveryInput) (*ent.WebhookDelivery, error) {
+	input.Reason = strings.TrimSpace(input.Reason)
+	if err := validateDeliveryOperation(input.OperatorID, input.Reason); err != nil {
+		return nil, err
+	}
+	delivery, err := s.webhooks.RetryDelivery(ctx, id, webhookrepo.RetryDeliveryInput{
+		OperatorID: input.OperatorID,
+		Reason:     input.Reason,
+		Now:        s.now(),
+	})
 	if err != nil {
 		return nil, err
 	}
 	if err := s.enqueueDelivery(ctx, delivery.ID); err != nil {
-		return nil, err
+		slog.Warn("enqueue manually retried webhook delivery", "delivery_id", delivery.ID, "error", err)
 	}
 	return delivery, nil
+}
+
+func validateDeliveryOperation(operatorID int, reason string) error {
+	if operatorID <= 0 {
+		return ErrRetryActorRequired
+	}
+	if reason == "" {
+		return ErrRetryReasonRequired
+	}
+	if len([]rune(reason)) > 1000 {
+		return ErrRetryReasonTooLong
+	}
+	return nil
 }
 
 func (s Service) GetDelivery(ctx context.Context, id int) (*ent.WebhookDelivery, error) {
 	return s.webhooks.FindDeliveryByID(ctx, id)
 }
 
+func (s Service) ListDeliveryRetries(ctx context.Context, id int) ([]*ent.WebhookDeliveryRetry, error) {
+	return s.webhooks.ListDeliveryRetries(ctx, id)
+}
+
+func (s Service) GetDeliveryEventID(ctx context.Context, delivery *ent.WebhookDelivery) (string, error) {
+	event, err := s.webhooks.FindEventByID(ctx, delivery.EventID)
+	if err != nil {
+		return "", err
+	}
+	return event.EventID, nil
+}
+
 func (s Service) DeliverWebhook(ctx context.Context, id int) (*ent.WebhookDelivery, error) {
-	delivery, err := s.webhooks.FindDeliveryByID(ctx, id)
+	delivery, claimToken, err := s.webhooks.ClaimDelivery(ctx, id, s.now(), deliveryClaimLease)
 	if err != nil {
 		return nil, err
-	}
-	if delivery.Status == "succeeded" {
-		return delivery, nil
 	}
 	event, err := s.webhooks.FindEventByID(ctx, delivery.EventID)
 	if err != nil {
@@ -337,7 +381,9 @@ func (s Service) DeliverWebhook(ctx context.Context, id int) (*ent.WebhookDelive
 	}
 	attemptedAt := s.now()
 	attemptCount := delivery.AttemptCount + 1
-	statusCode, responseBody, deliveryErr := s.postDelivery(ctx, delivery, event)
+	deliveryCtx, cancel := context.WithTimeout(ctx, deliveryHTTPTimeout)
+	statusCode, responseBody, deliveryErr := s.postDelivery(deliveryCtx, delivery, event)
+	cancel()
 	status := "pending"
 	lastError := ""
 	var nextAttemptAt *time.Time
@@ -361,7 +407,7 @@ func (s Service) DeliverWebhook(ctx context.Context, id int) (*ent.WebhookDelive
 			nextAttemptAt = &next
 		}
 	}
-	return s.webhooks.UpdateDeliveryAttempt(ctx, delivery.ID, webhookrepo.DeliveryAttemptInput{
+	return s.webhooks.UpdateDeliveryAttempt(ctx, delivery.ID, claimToken, webhookrepo.DeliveryAttemptInput{
 		Status:           status,
 		AttemptCount:     attemptCount,
 		NextAttemptAt:    nextAttemptAt,
@@ -443,9 +489,14 @@ func (s Service) postDelivery(ctx context.Context, delivery *ent.WebhookDelivery
 	request.Header.Set(webhookTimestampHeader, strconv.FormatInt(timestamp, 10))
 	request.Header.Set(webhookEventTypeHeader, event.EventType)
 	request.Header.Set(webhookDeliveryNoHeader, delivery.DeliveryNo)
-	if signature, err := s.webhookSignature(ctx, event.AppID, timestamp, payload); err == nil && signature != "" {
-		request.Header.Set(webhookSignatureHeader, signature)
+	signature, err := s.webhookSignature(ctx, event.AppID, timestamp, payload)
+	if err != nil {
+		return 0, "", err
 	}
+	if signature == "" {
+		return 0, "", errors.New("webhook signature is empty")
+	}
+	request.Header.Set(webhookSignatureHeader, signature)
 	client := s.http
 	if client == nil {
 		client = http.DefaultClient

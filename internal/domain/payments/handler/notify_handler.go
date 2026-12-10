@@ -13,15 +13,21 @@ import (
 
 	ordersvc "payment-gateway/internal/domain/orders/service"
 	paymentsvc "payment-gateway/internal/domain/payments/service"
+	reconciliationsvc "payment-gateway/internal/domain/reconciliations/service"
 )
 
 type NotifyHandler struct {
-	payments paymentsvc.Service
-	orders   ordersvc.Service
+	payments        paymentsvc.Service
+	orders          ordersvc.Service
+	reconciliations *reconciliationsvc.Service
 }
 
-func NewNotify(paymentService paymentsvc.Service, orderService ordersvc.Service) NotifyHandler {
-	return NotifyHandler{payments: paymentService, orders: orderService}
+func NewNotify(paymentService paymentsvc.Service, orderService ordersvc.Service, reconciliation ...reconciliationsvc.Service) NotifyHandler {
+	handler := NotifyHandler{payments: paymentService, orders: orderService}
+	if len(reconciliation) > 0 {
+		handler.reconciliations = &reconciliation[0]
+	}
+	return handler
 }
 
 func (h NotifyHandler) Handle(ctx *gin.Context) {
@@ -62,6 +68,10 @@ func (h NotifyHandler) Handle(ctx *gin.Context) {
 		writeNotifyFail(ctx, channel)
 		return
 	}
+	if h.reconciliations != nil && result.Status == "paid" && order.Status == "closed" {
+		h.handleClosedPayment(ctx, order.ID, result)
+		return
+	}
 	if _, err := h.orders.ApplyPaymentResult(ctx.Request.Context(), order.ID, ordersvc.PaymentResultInput{
 		Channel:          result.Channel,
 		ChannelAccountID: result.ChannelAccountID,
@@ -71,6 +81,27 @@ func (h NotifyHandler) Handle(ctx *gin.Context) {
 		Currency:         result.Currency,
 		FailureReason:    result.FailureReason,
 	}); err != nil {
+		if h.reconciliations != nil && result.Status == "paid" && errors.Is(err, ordersvc.ErrOrderCannotBePaid) {
+			h.handleClosedPayment(ctx, order.ID, result)
+			return
+		}
+		writeNotifyFail(ctx, result.Channel)
+		return
+	}
+	writeNotifySuccess(ctx, result.Channel)
+}
+
+func (h NotifyHandler) handleClosedPayment(ctx *gin.Context, orderID int, result *paymentsvc.NotifyResult) {
+	order, err := h.orders.FindOrder(ctx.Request.Context(), orderID)
+	if err == nil {
+		_, err = h.reconciliations.RecordClosedPaymentDiscrepancy(ctx.Request.Context(), order, reconciliationsvc.ClosedPaymentObservation{
+			Channel: result.Channel, ChannelAccountID: result.ChannelAccountID,
+			GatewayOrderNo: result.GatewayOrderNo, ChannelTradeNo: result.ChannelTradeNo,
+			Status: result.Status, Amount: result.Amount, Currency: result.Currency,
+			Source: "notify", Snapshot: result.Raw, ProviderPaidAt: result.ProviderPaidAt,
+		})
+	}
+	if err != nil {
 		writeNotifyFail(ctx, result.Channel)
 		return
 	}

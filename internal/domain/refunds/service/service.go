@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base32"
 	"errors"
+	"log/slog"
 	"reflect"
 	"strings"
 	"time"
@@ -24,6 +25,7 @@ var (
 	ErrRefundStatusNotAllowed   = errors.New("payment order status does not allow refund")
 	ErrRefundCurrencyMismatch   = errors.New("refund currency does not match payment order")
 	ErrIdempotencyConflict      = errors.New("refund idempotency conflict")
+	ErrRefundNotRetryable       = errors.New("refund is not retryable")
 )
 
 type PaymentGateway interface {
@@ -116,7 +118,7 @@ func (s Service) Create(ctx context.Context, input CreateInput) (*ent.Refund, bo
 	if err != nil {
 		return nil, false, err
 	}
-	created, order, err := s.refunds.Reserve(ctx, refundrepo.CreateInput{RefundNo: refundNo, AppID: input.AppID, GatewayOrderNo: input.GatewayOrderNo, MerchantRefundNo: input.MerchantRefundNo, Amount: input.Amount, Currency: input.Currency, Reason: input.Reason, Metadata: input.Metadata})
+	created, _, err := s.refunds.Reserve(ctx, refundrepo.CreateInput{RefundNo: refundNo, AppID: input.AppID, GatewayOrderNo: input.GatewayOrderNo, MerchantRefundNo: input.MerchantRefundNo, Amount: input.Amount, Currency: input.Currency, Reason: input.Reason, Metadata: input.Metadata, Now: s.now()})
 	if err != nil {
 		switch {
 		case errors.Is(err, refundrepo.ErrAmountUnavailable):
@@ -137,37 +139,53 @@ func (s Service) Create(ctx context.Context, input CreateInput) (*ent.Refund, bo
 	if s.payments == nil {
 		return created, true, nil
 	}
-	result, providerErr := s.payments.CreateRefund(ctx, paymentsvc.CreateRefundInput{Channel: created.Channel, ChannelAccountID: created.ChannelAccountID, GatewayOrderNo: created.GatewayOrderNo, ProviderOrderNo: created.ProviderOrderNo, ChannelTradeNo: created.ChannelTradeNo, RefundNo: created.RefundNo, Amount: created.Amount, OriginalAmount: order.Amount, Currency: created.Currency, Reason: created.Reason})
-	if providerErr != nil {
-		updated, err := s.refunds.ApplyProviderResult(ctx, created.ID, refundrepo.ProviderResultInput{Status: "pending", LastError: providerErr.Error(), Snapshot: map[string]any{}, Now: s.now()})
-		return updated, true, err
-	}
-	updated, err := s.applyResult(ctx, created, result)
+	updated, err := s.Process(ctx, created.ID)
 	return updated, true, err
 }
 
-func (s Service) applyResult(ctx context.Context, current *ent.Refund, result *paymentsvc.RefundResult) (*ent.Refund, error) {
-	if result == nil {
-		return current, nil
+func (s Service) applyResult(ctx context.Context, current *ent.Refund, input refundrepo.ProviderResultInput) (*ent.Refund, error) {
+	if s.webhooks.IsZero() || (input.Status != "succeeded" && input.Status != "failed") {
+		updated, err := s.refunds.ApplyProviderResult(ctx, current.ID, input)
+		if errors.Is(err, refundrepo.ErrRefundStateChanged) {
+			return s.refunds.FindByID(ctx, current.ID)
+		}
+		return updated, err
 	}
-	status := strings.ToLower(strings.TrimSpace(result.Status))
-	if status == "succeeded" && (result.Amount != current.Amount || !strings.EqualFold(result.Currency, current.Currency)) {
-		return s.refunds.ApplyProviderResult(ctx, current.ID, refundrepo.ProviderResultInput{Status: "pending", LastError: "provider refund amount or currency mismatch", Snapshot: result.Raw, Now: s.now()})
-	}
-	updated, err := s.refunds.ApplyProviderResult(ctx, current.ID, refundrepo.ProviderResultInput{Status: status, ChannelRefundNo: result.ChannelRefundNo, FailureReason: result.FailureReason, Amount: result.Amount, Currency: result.Currency, Snapshot: result.Raw, Now: s.now()})
+	tx, err := s.client.Tx(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if s.webhooks.IsZero() {
-		return updated, nil
+	rollback := func(cause error) (*ent.Refund, error) {
+		_ = tx.Rollback()
+		return nil, cause
 	}
-	if status == "succeeded" {
-		_, err = s.webhooks.RecordRefundSucceeded(ctx, updated)
+	txRefunds := s.refunds.WithClient(tx.Client())
+	updated, err := txRefunds.ApplyProviderResult(ctx, current.ID, input)
+	if errors.Is(err, refundrepo.ErrRefundStateChanged) {
+		_ = tx.Rollback()
+		return s.refunds.FindByID(ctx, current.ID)
 	}
-	if status == "failed" {
-		_, err = s.webhooks.RecordRefundFailed(ctx, updated)
+	if err != nil {
+		return rollback(err)
 	}
-	return updated, err
+	webhooks := s.webhooks.WithTransactionalClient(tx.Client())
+	var event *ent.WebhookEvent
+	if input.Status == "succeeded" {
+		event, err = webhooks.RecordRefundSucceeded(ctx, updated)
+	} else {
+		event, err = webhooks.RecordRefundFailed(ctx, updated)
+	}
+	if err != nil {
+		return rollback(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	updated.Unwrap()
+	if err := s.webhooks.EnqueueEventDelivery(ctx, event.ID); err != nil {
+		slog.Warn("enqueue refund webhook delivery", "refund_id", updated.ID, "event_id", event.ID, "error", err)
+	}
+	return updated, nil
 }
 
 func (s Service) Get(ctx context.Context, id int) (*ent.Refund, error) {
@@ -207,38 +225,94 @@ func (s Service) Process(ctx context.Context, id int) (*ent.Refund, error) {
 	if current.Status != "pending" || s.payments == nil {
 		return current, nil
 	}
+	claimed, err := s.refunds.ClaimAttempt(ctx, current, s.now())
+	if err != nil || !claimed {
+		return current, err
+	}
+	attempt := current.AttemptCount + 1
+	providerCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	input := refundrepo.ProviderResultInput{
+		Status: "pending", Attempt: attempt, Snapshot: current.ProviderSnapshot,
+	}
+	var result *paymentsvc.RefundResult
+	needsManual := current.Channel == "paypal" && current.ChannelRefundNo == "" && attempt > 1
+	if needsManual {
+		input.LastError = "PayPal refund result is unknown; verify the original refund in PayPal before taking further action"
+	} else if attempt == 1 && current.ChannelRefundNo == "" {
+		result, err = s.sendRefund(providerCtx, current)
+	} else {
+		result, err = s.payments.QueryRefund(providerCtx, paymentsvc.QueryRefundInput{Channel: current.Channel, ChannelAccountID: current.ChannelAccountID, GatewayOrderNo: current.GatewayOrderNo, ChannelTradeNo: current.ChannelTradeNo, RefundNo: current.RefundNo, ChannelRefundNo: current.ChannelRefundNo})
+		if errors.Is(err, paymentsvc.ErrRefundNotFound) && current.ChannelRefundNo == "" && (current.Channel == "wechat" || current.Channel == "alipay") {
+			result, err = s.sendRefund(providerCtx, current)
+		}
+	}
+	switch {
+	case err != nil:
+		input.LastError = err.Error()
+	case result != nil:
+		if result.Raw != nil {
+			input.Snapshot = result.Raw
+		}
+		input.ChannelRefundNo = result.ChannelRefundNo
+		input.Status = strings.ToLower(strings.TrimSpace(result.Status))
+		input.FailureReason = result.FailureReason
+		if input.Status == "succeeded" && (result.Amount != current.Amount || !strings.EqualFold(result.Currency, current.Currency)) {
+			input.Status, input.LastError = "pending", "provider refund amount or currency mismatch"
+		}
+	}
+	input.Now = s.now()
+	if !needsManual && attempt < 8 {
+		next := input.Now.Add(refundRetryDelay(attempt))
+		input.NextAttemptAt = &next
+	} else if input.Status == "pending" && input.LastError == "" {
+		input.LastError = "provider refund still unconfirmed after automatic retries"
+	}
+	if current.Channel == "paypal" && current.ChannelRefundNo == "" && input.ChannelRefundNo != "" {
+		// Keep PayPal's query key even if the terminal status and its webhook roll back.
+		saveCtx, cancelSave := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		saveErr := s.refunds.SaveProviderRefundReference(saveCtx, id, attempt, input.ChannelRefundNo)
+		cancelSave()
+		if errors.Is(saveErr, refundrepo.ErrRefundStateChanged) {
+			return s.refunds.FindByID(ctx, id)
+		}
+		if saveErr != nil {
+			return nil, saveErr
+		}
+	}
+	return s.applyResult(ctx, current, input)
+}
+
+func (s Service) sendRefund(ctx context.Context, current *ent.Refund) (*paymentsvc.RefundResult, error) {
 	order, err := s.client.PaymentOrder.Get(ctx, current.PaymentOrderID)
 	if err != nil {
 		return nil, err
 	}
-	var result *paymentsvc.RefundResult
-	if current.ChannelRefundNo == "" {
-		result, err = s.payments.CreateRefund(ctx, paymentsvc.CreateRefundInput{Channel: current.Channel, ChannelAccountID: current.ChannelAccountID, GatewayOrderNo: current.GatewayOrderNo, ProviderOrderNo: current.ProviderOrderNo, ChannelTradeNo: current.ChannelTradeNo, RefundNo: current.RefundNo, Amount: current.Amount, OriginalAmount: order.Amount, Currency: current.Currency, Reason: current.Reason})
-	} else {
-		result, err = s.payments.QueryRefund(ctx, paymentsvc.QueryRefundInput{Channel: current.Channel, ChannelAccountID: current.ChannelAccountID, GatewayOrderNo: current.GatewayOrderNo, ChannelTradeNo: current.ChannelTradeNo, RefundNo: current.RefundNo, ChannelRefundNo: current.ChannelRefundNo})
-	}
-	if err != nil {
-		attempts := current.AttemptCount + 1
-		next := s.now().Add(refundRetryDelay(attempts))
-		updated, updateErr := s.refunds.ApplyProviderResult(ctx, current.ID, refundrepo.ProviderResultInput{Status: "pending", LastError: err.Error(), Snapshot: current.ProviderSnapshot, Now: s.now()})
-		if updateErr == nil && attempts >= 8 {
-			updated, updateErr = s.refunds.StopAutomaticRetry(ctx, current.ID, attempts, err.Error(), s.now())
-		} else if updateErr == nil {
-			updated, updateErr = s.refunds.SetRetry(ctx, current.ID, attempts, next, err.Error(), s.now())
-		}
-		return updated, updateErr
-	}
-	return s.applyResult(ctx, current, result)
+	return s.payments.CreateRefund(ctx, paymentsvc.CreateRefundInput{
+		Channel: current.Channel, ChannelAccountID: current.ChannelAccountID, GatewayOrderNo: current.GatewayOrderNo,
+		ProviderOrderNo: current.ProviderOrderNo, ChannelTradeNo: current.ChannelTradeNo, RefundNo: current.RefundNo,
+		Amount: current.Amount, OriginalAmount: order.Amount, Currency: current.Currency, Reason: current.Reason,
+	})
 }
 
 func (s Service) Retry(ctx context.Context, id int) (*ent.Refund, error) {
+	current, err := s.refunds.FindByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if current.Status != "pending" || current.NextAttemptAt != nil || (current.Channel == "paypal" && current.ChannelRefundNo == "") {
+		return nil, ErrRefundNotRetryable
+	}
 	item, err := s.refunds.ResetForRetry(ctx, id, s.now())
 	if err != nil {
+		if errors.Is(err, refundrepo.ErrRefundStateChanged) {
+			return nil, ErrRefundNotRetryable
+		}
 		return nil, err
 	}
 	if s.enqueuer != nil {
 		if err := s.enqueuer.EnqueueRefund(ctx, item.ID); err != nil {
-			return nil, err
+			slog.Warn("enqueue refund query", "refund_id", item.ID, "error", err)
 		}
 	}
 	return item, nil

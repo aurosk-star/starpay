@@ -96,6 +96,144 @@ var (
 		Columns:    GatewayConfigsColumns,
 		PrimaryKey: []*schema.Column{GatewayConfigsColumns[0]},
 	}
+	// PaymentCloseChecksColumns holds the columns for the "payment_close_checks" table.
+	PaymentCloseChecksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "payment_order_id", Type: field.TypeInt, Unique: true},
+		{Name: "gateway_order_no", Type: field.TypeString},
+		{Name: "channel", Type: field.TypeString, Nullable: true},
+		{Name: "channel_account_id", Type: field.TypeInt, Nullable: true},
+		{Name: "close_source", Type: field.TypeString},
+		{Name: "status", Type: field.TypeString, Default: "pending"},
+		{Name: "attempt_count", Type: field.TypeInt, Default: 0},
+		{Name: "next_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_provider_status", Type: field.TypeString, Nullable: true},
+		{Name: "last_error", Type: field.TypeString, Nullable: true},
+		{Name: "provider_snapshot", Type: field.TypeJSON, Nullable: true},
+		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// PaymentCloseChecksTable holds the schema information for the "payment_close_checks" table.
+	PaymentCloseChecksTable = &schema.Table{
+		Name:       "payment_close_checks",
+		Columns:    PaymentCloseChecksColumns,
+		PrimaryKey: []*schema.Column{PaymentCloseChecksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "paymentclosecheck_status_next_attempt_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentCloseChecksColumns[6], PaymentCloseChecksColumns[8]},
+			},
+			{
+				Name:    "paymentclosecheck_channel_channel_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentCloseChecksColumns[3], PaymentCloseChecksColumns[4]},
+			},
+			{
+				Name:    "paymentclosecheck_updated_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentCloseChecksColumns[15]},
+			},
+		},
+	}
+	// PaymentDiscrepanciesColumns holds the columns for the "payment_discrepancies" table.
+	PaymentDiscrepanciesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "payment_order_id", Type: field.TypeInt},
+		{Name: "gateway_order_no", Type: field.TypeString},
+		{Name: "identity_key", Type: field.TypeString, Unique: true},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "claimed_by", Type: field.TypeInt, Nullable: true},
+		{Name: "resolution_path", Type: field.TypeString, Nullable: true},
+		{Name: "refund_no", Type: field.TypeString, Nullable: true},
+		{Name: "channel_refund_no", Type: field.TypeString, Nullable: true},
+		{Name: "channel", Type: field.TypeString, Nullable: true},
+		{Name: "channel_account_id", Type: field.TypeInt, Nullable: true},
+		{Name: "channel_trade_no", Type: field.TypeString, Nullable: true},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "status", Type: field.TypeString, Default: "open"},
+		{Name: "source", Type: field.TypeString},
+		{Name: "local_order_status", Type: field.TypeString},
+		{Name: "provider_status", Type: field.TypeString},
+		{Name: "observed_at", Type: field.TypeTime},
+		{Name: "provider_paid_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reported_amount", Type: field.TypeInt64, Nullable: true},
+		{Name: "reported_currency", Type: field.TypeString, Nullable: true},
+		{Name: "provider_snapshot", Type: field.TypeJSON, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// PaymentDiscrepanciesTable holds the schema information for the "payment_discrepancies" table.
+	PaymentDiscrepanciesTable = &schema.Table{
+		Name:       "payment_discrepancies",
+		Columns:    PaymentDiscrepanciesColumns,
+		PrimaryKey: []*schema.Column{PaymentDiscrepanciesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "paymentdiscrepancy_channel_account_id_channel_trade_no_kind",
+				Unique:  true,
+				Columns: []*schema.Column{PaymentDiscrepanciesColumns[10], PaymentDiscrepanciesColumns[11], PaymentDiscrepanciesColumns[12]},
+			},
+			{
+				Name:    "paymentdiscrepancy_status_observed_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentDiscrepanciesColumns[13], PaymentDiscrepanciesColumns[17]},
+			},
+			{
+				Name:    "paymentdiscrepancy_payment_order_id_observed_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentDiscrepanciesColumns[1], PaymentDiscrepanciesColumns[17]},
+			},
+			{
+				Name:    "paymentdiscrepancy_gateway_order_no",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentDiscrepanciesColumns[2]},
+			},
+		},
+	}
+	// PaymentDiscrepancyActionsColumns holds the columns for the "payment_discrepancy_actions" table.
+	PaymentDiscrepancyActionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "payment_discrepancy_id", Type: field.TypeInt},
+		{Name: "operation_id", Type: field.TypeString},
+		{Name: "operator_id", Type: field.TypeInt},
+		{Name: "action", Type: field.TypeString},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "merchant_confirmation", Type: field.TypeBool, Default: false},
+		{Name: "refund_no", Type: field.TypeString, Nullable: true},
+		{Name: "channel_refund_no", Type: field.TypeString, Nullable: true},
+		{Name: "from_status", Type: field.TypeString},
+		{Name: "to_status", Type: field.TypeString},
+		{Name: "from_version", Type: field.TypeInt},
+		{Name: "to_version", Type: field.TypeInt},
+		{Name: "evidence", Type: field.TypeJSON, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// PaymentDiscrepancyActionsTable holds the schema information for the "payment_discrepancy_actions" table.
+	PaymentDiscrepancyActionsTable = &schema.Table{
+		Name:       "payment_discrepancy_actions",
+		Columns:    PaymentDiscrepancyActionsColumns,
+		PrimaryKey: []*schema.Column{PaymentDiscrepancyActionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "paymentdiscrepancyaction_payment_discrepancy_id_operation_id",
+				Unique:  true,
+				Columns: []*schema.Column{PaymentDiscrepancyActionsColumns[1], PaymentDiscrepancyActionsColumns[2]},
+			},
+			{
+				Name:    "paymentdiscrepancyaction_payment_discrepancy_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentDiscrepancyActionsColumns[1], PaymentDiscrepancyActionsColumns[14]},
+			},
+			{
+				Name:    "paymentdiscrepancyaction_operator_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentDiscrepancyActionsColumns[3], PaymentDiscrepancyActionsColumns[14]},
+			},
+		},
+	}
 	// PaymentOrdersColumns holds the columns for the "payment_orders" table.
 	PaymentOrdersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -190,6 +328,7 @@ var (
 		{Name: "attempt_count", Type: field.TypeInt, Default: 0},
 		{Name: "next_attempt_at", Type: field.TypeTime, Nullable: true},
 		{Name: "last_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "claim_token", Type: field.TypeString, Nullable: true},
 		{Name: "active_query_requested_at", Type: field.TypeTime, Nullable: true},
 		{Name: "last_provider_status", Type: field.TypeString, Nullable: true},
 		{Name: "last_error", Type: field.TypeString, Nullable: true},
@@ -227,7 +366,31 @@ var (
 			{
 				Name:    "paymentreconciliation_updated_at",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentReconciliationsColumns[15]},
+				Columns: []*schema.Column{PaymentReconciliationsColumns[16]},
+			},
+		},
+	}
+	// ReconciliationBillImportsColumns holds the columns for the "reconciliation_bill_imports" table.
+	ReconciliationBillImportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "channel_account_id", Type: field.TypeInt},
+		{Name: "bill_date", Type: field.TypeString},
+		{Name: "file_digest", Type: field.TypeString},
+		{Name: "row_count", Type: field.TypeInt},
+		{Name: "discrepancy_count", Type: field.TypeInt},
+		{Name: "operator_id", Type: field.TypeInt, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// ReconciliationBillImportsTable holds the schema information for the "reconciliation_bill_imports" table.
+	ReconciliationBillImportsTable = &schema.Table{
+		Name:       "reconciliation_bill_imports",
+		Columns:    ReconciliationBillImportsColumns,
+		PrimaryKey: []*schema.Column{ReconciliationBillImportsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "reconciliationbillimport_channel_account_id_bill_date_file_digest",
+				Unique:  true,
+				Columns: []*schema.Column{ReconciliationBillImportsColumns[1], ReconciliationBillImportsColumns[2], ReconciliationBillImportsColumns[3]},
 			},
 		},
 	}
@@ -495,6 +658,8 @@ var (
 		{Name: "last_response_body", Type: field.TypeString, Nullable: true},
 		{Name: "last_error", Type: field.TypeString, Nullable: true},
 		{Name: "succeeded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "claim_token", Type: field.TypeString, Nullable: true},
+		{Name: "claim_until", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -547,7 +712,67 @@ var (
 			{
 				Name:    "webhookdelivery_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{WebhookDeliveriesColumns[18]},
+				Columns: []*schema.Column{WebhookDeliveriesColumns[20]},
+			},
+		},
+	}
+	// WebhookDeliveryReplaysColumns holds the columns for the "webhook_delivery_replays" table.
+	WebhookDeliveryReplaysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "webhook_delivery_id", Type: field.TypeInt},
+		{Name: "operator_id", Type: field.TypeInt},
+		{Name: "operation_id", Type: field.TypeString},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "previous_result", Type: field.TypeJSON},
+		{Name: "status", Type: field.TypeString, Default: "processing"},
+		{Name: "last_status_code", Type: field.TypeInt, Nullable: true},
+		{Name: "last_response_body", Type: field.TypeString, Nullable: true},
+		{Name: "last_error", Type: field.TypeString, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// WebhookDeliveryReplaysTable holds the schema information for the "webhook_delivery_replays" table.
+	WebhookDeliveryReplaysTable = &schema.Table{
+		Name:       "webhook_delivery_replays",
+		Columns:    WebhookDeliveryReplaysColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveryReplaysColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhookdeliveryreplay_webhook_delivery_id_operation_id",
+				Unique:  true,
+				Columns: []*schema.Column{WebhookDeliveryReplaysColumns[1], WebhookDeliveryReplaysColumns[3]},
+			},
+			{
+				Name:    "webhookdeliveryreplay_webhook_delivery_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveryReplaysColumns[1], WebhookDeliveryReplaysColumns[11]},
+			},
+		},
+	}
+	// WebhookDeliveryRetriesColumns holds the columns for the "webhook_delivery_retries" table.
+	WebhookDeliveryRetriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "webhook_delivery_id", Type: field.TypeInt},
+		{Name: "operator_id", Type: field.TypeInt},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "previous_result", Type: field.TypeJSON},
+		{Name: "created_at", Type: field.TypeTime},
+	}
+	// WebhookDeliveryRetriesTable holds the schema information for the "webhook_delivery_retries" table.
+	WebhookDeliveryRetriesTable = &schema.Table{
+		Name:       "webhook_delivery_retries",
+		Columns:    WebhookDeliveryRetriesColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveryRetriesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "webhookdeliveryretry_webhook_delivery_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveryRetriesColumns[1], WebhookDeliveryRetriesColumns[5]},
+			},
+			{
+				Name:    "webhookdeliveryretry_operator_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{WebhookDeliveryRetriesColumns[2], WebhookDeliveryRetriesColumns[5]},
 			},
 		},
 	}
@@ -645,8 +870,12 @@ var (
 		CasbinRulesTable,
 		ChannelAccountsTable,
 		GatewayConfigsTable,
+		PaymentCloseChecksTable,
+		PaymentDiscrepanciesTable,
+		PaymentDiscrepancyActionsTable,
 		PaymentOrdersTable,
 		PaymentReconciliationsTable,
+		ReconciliationBillImportsTable,
 		RefreshTokensTable,
 		RefundsTable,
 		RolesTable,
@@ -654,6 +883,8 @@ var (
 		RoutingTargetsTable,
 		UsersTable,
 		WebhookDeliveriesTable,
+		WebhookDeliveryReplaysTable,
+		WebhookDeliveryRetriesTable,
 		WebhookEventsTable,
 		UserRolesTable,
 	}

@@ -17,8 +17,9 @@ import { useAuthStore } from "@/features/auth/store";
 import { APIError } from "@/lib/api";
 import { formatDateTime } from "@/lib/date";
 
-import { getWebhookDelivery, retryWebhookDelivery } from "./api";
+import { getWebhookDelivery } from "./api";
 import { formatWebhookEventType } from "./event-types";
+import { RetryDeliveryDialog } from "./retry-delivery-dialog";
 import type { WebhookDelivery } from "./types";
 import { webhookStatusVariant } from "./utils";
 
@@ -28,7 +29,7 @@ export function WebhookDetailPage() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const [delivery, setDelivery] = useState<WebhookDelivery | null>(null);
   const [loading, setLoading] = useState(true);
-  const [retrying, setRetrying] = useState(false);
+  const [retryDialogOpen, setRetryDialogOpen] = useState(false);
 
   const overviewRows = useMemo<Array<[string, string]>>(
     () =>
@@ -98,21 +99,6 @@ export function WebhookDetailPage() {
     void load();
   }, [accessToken, deliveryId]);
 
-  async function retry() {
-    if (!accessToken || !delivery) return;
-    setRetrying(true);
-    try {
-      const result = await retryWebhookDelivery(accessToken, delivery.id);
-      setDelivery(result.webhook_delivery);
-    } catch (err) {
-      toast.error(
-        err instanceof APIError ? err.message : t("webhooks.retryFailed"),
-      );
-    } finally {
-      setRetrying(false);
-    }
-  }
-
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-5">
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -141,8 +127,8 @@ export function WebhookDetailPage() {
         <Button
           className="w-full md:w-auto"
           variant="outline"
-          onClick={retry}
-          disabled={!delivery || delivery.status === "succeeded" || retrying}
+          onClick={() => setRetryDialogOpen(true)}
+          disabled={loading || delivery?.status !== "failed"}
         >
           <RotateCcw />
           {t("webhooks.retry")}
@@ -213,6 +199,14 @@ export function WebhookDetailPage() {
           </div>
         </div>
       ) : null}
+      {accessToken && delivery && retryDialogOpen && (
+        <RetryDeliveryDialog
+          accessToken={accessToken}
+          deliveryID={delivery.id}
+          onClose={() => setRetryDialogOpen(false)}
+          onRetried={() => void load()}
+        />
+      )}
     </div>
   );
 }

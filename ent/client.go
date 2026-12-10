@@ -15,8 +15,12 @@ import (
 	"payment-gateway/ent/casbinrule"
 	"payment-gateway/ent/channelaccount"
 	"payment-gateway/ent/gatewayconfig"
+	"payment-gateway/ent/paymentclosecheck"
+	"payment-gateway/ent/paymentdiscrepancy"
+	"payment-gateway/ent/paymentdiscrepancyaction"
 	"payment-gateway/ent/paymentorder"
 	"payment-gateway/ent/paymentreconciliation"
+	"payment-gateway/ent/reconciliationbillimport"
 	"payment-gateway/ent/refreshtoken"
 	"payment-gateway/ent/refund"
 	"payment-gateway/ent/role"
@@ -24,6 +28,8 @@ import (
 	"payment-gateway/ent/routingtarget"
 	"payment-gateway/ent/user"
 	"payment-gateway/ent/webhookdelivery"
+	"payment-gateway/ent/webhookdeliveryreplay"
+	"payment-gateway/ent/webhookdeliveryretry"
 	"payment-gateway/ent/webhookevent"
 
 	"entgo.io/ent"
@@ -45,10 +51,18 @@ type Client struct {
 	ChannelAccount *ChannelAccountClient
 	// GatewayConfig is the client for interacting with the GatewayConfig builders.
 	GatewayConfig *GatewayConfigClient
+	// PaymentCloseCheck is the client for interacting with the PaymentCloseCheck builders.
+	PaymentCloseCheck *PaymentCloseCheckClient
+	// PaymentDiscrepancy is the client for interacting with the PaymentDiscrepancy builders.
+	PaymentDiscrepancy *PaymentDiscrepancyClient
+	// PaymentDiscrepancyAction is the client for interacting with the PaymentDiscrepancyAction builders.
+	PaymentDiscrepancyAction *PaymentDiscrepancyActionClient
 	// PaymentOrder is the client for interacting with the PaymentOrder builders.
 	PaymentOrder *PaymentOrderClient
 	// PaymentReconciliation is the client for interacting with the PaymentReconciliation builders.
 	PaymentReconciliation *PaymentReconciliationClient
+	// ReconciliationBillImport is the client for interacting with the ReconciliationBillImport builders.
+	ReconciliationBillImport *ReconciliationBillImportClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// Refund is the client for interacting with the Refund builders.
@@ -63,6 +77,10 @@ type Client struct {
 	User *UserClient
 	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
 	WebhookDelivery *WebhookDeliveryClient
+	// WebhookDeliveryReplay is the client for interacting with the WebhookDeliveryReplay builders.
+	WebhookDeliveryReplay *WebhookDeliveryReplayClient
+	// WebhookDeliveryRetry is the client for interacting with the WebhookDeliveryRetry builders.
+	WebhookDeliveryRetry *WebhookDeliveryRetryClient
 	// WebhookEvent is the client for interacting with the WebhookEvent builders.
 	WebhookEvent *WebhookEventClient
 }
@@ -80,8 +98,12 @@ func (c *Client) init() {
 	c.CasbinRule = NewCasbinRuleClient(c.config)
 	c.ChannelAccount = NewChannelAccountClient(c.config)
 	c.GatewayConfig = NewGatewayConfigClient(c.config)
+	c.PaymentCloseCheck = NewPaymentCloseCheckClient(c.config)
+	c.PaymentDiscrepancy = NewPaymentDiscrepancyClient(c.config)
+	c.PaymentDiscrepancyAction = NewPaymentDiscrepancyActionClient(c.config)
 	c.PaymentOrder = NewPaymentOrderClient(c.config)
 	c.PaymentReconciliation = NewPaymentReconciliationClient(c.config)
+	c.ReconciliationBillImport = NewReconciliationBillImportClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.Refund = NewRefundClient(c.config)
 	c.Role = NewRoleClient(c.config)
@@ -89,6 +111,8 @@ func (c *Client) init() {
 	c.RoutingTarget = NewRoutingTargetClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.WebhookDelivery = NewWebhookDeliveryClient(c.config)
+	c.WebhookDeliveryReplay = NewWebhookDeliveryReplayClient(c.config)
+	c.WebhookDeliveryRetry = NewWebhookDeliveryRetryClient(c.config)
 	c.WebhookEvent = NewWebhookEventClient(c.config)
 }
 
@@ -180,22 +204,28 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                   ctx,
-		config:                cfg,
-		App:                   NewAppClient(cfg),
-		CasbinRule:            NewCasbinRuleClient(cfg),
-		ChannelAccount:        NewChannelAccountClient(cfg),
-		GatewayConfig:         NewGatewayConfigClient(cfg),
-		PaymentOrder:          NewPaymentOrderClient(cfg),
-		PaymentReconciliation: NewPaymentReconciliationClient(cfg),
-		RefreshToken:          NewRefreshTokenClient(cfg),
-		Refund:                NewRefundClient(cfg),
-		Role:                  NewRoleClient(cfg),
-		RoutingRule:           NewRoutingRuleClient(cfg),
-		RoutingTarget:         NewRoutingTargetClient(cfg),
-		User:                  NewUserClient(cfg),
-		WebhookDelivery:       NewWebhookDeliveryClient(cfg),
-		WebhookEvent:          NewWebhookEventClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		App:                      NewAppClient(cfg),
+		CasbinRule:               NewCasbinRuleClient(cfg),
+		ChannelAccount:           NewChannelAccountClient(cfg),
+		GatewayConfig:            NewGatewayConfigClient(cfg),
+		PaymentCloseCheck:        NewPaymentCloseCheckClient(cfg),
+		PaymentDiscrepancy:       NewPaymentDiscrepancyClient(cfg),
+		PaymentDiscrepancyAction: NewPaymentDiscrepancyActionClient(cfg),
+		PaymentOrder:             NewPaymentOrderClient(cfg),
+		PaymentReconciliation:    NewPaymentReconciliationClient(cfg),
+		ReconciliationBillImport: NewReconciliationBillImportClient(cfg),
+		RefreshToken:             NewRefreshTokenClient(cfg),
+		Refund:                   NewRefundClient(cfg),
+		Role:                     NewRoleClient(cfg),
+		RoutingRule:              NewRoutingRuleClient(cfg),
+		RoutingTarget:            NewRoutingTargetClient(cfg),
+		User:                     NewUserClient(cfg),
+		WebhookDelivery:          NewWebhookDeliveryClient(cfg),
+		WebhookDeliveryReplay:    NewWebhookDeliveryReplayClient(cfg),
+		WebhookDeliveryRetry:     NewWebhookDeliveryRetryClient(cfg),
+		WebhookEvent:             NewWebhookEventClient(cfg),
 	}, nil
 }
 
@@ -213,22 +243,28 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                   ctx,
-		config:                cfg,
-		App:                   NewAppClient(cfg),
-		CasbinRule:            NewCasbinRuleClient(cfg),
-		ChannelAccount:        NewChannelAccountClient(cfg),
-		GatewayConfig:         NewGatewayConfigClient(cfg),
-		PaymentOrder:          NewPaymentOrderClient(cfg),
-		PaymentReconciliation: NewPaymentReconciliationClient(cfg),
-		RefreshToken:          NewRefreshTokenClient(cfg),
-		Refund:                NewRefundClient(cfg),
-		Role:                  NewRoleClient(cfg),
-		RoutingRule:           NewRoutingRuleClient(cfg),
-		RoutingTarget:         NewRoutingTargetClient(cfg),
-		User:                  NewUserClient(cfg),
-		WebhookDelivery:       NewWebhookDeliveryClient(cfg),
-		WebhookEvent:          NewWebhookEventClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		App:                      NewAppClient(cfg),
+		CasbinRule:               NewCasbinRuleClient(cfg),
+		ChannelAccount:           NewChannelAccountClient(cfg),
+		GatewayConfig:            NewGatewayConfigClient(cfg),
+		PaymentCloseCheck:        NewPaymentCloseCheckClient(cfg),
+		PaymentDiscrepancy:       NewPaymentDiscrepancyClient(cfg),
+		PaymentDiscrepancyAction: NewPaymentDiscrepancyActionClient(cfg),
+		PaymentOrder:             NewPaymentOrderClient(cfg),
+		PaymentReconciliation:    NewPaymentReconciliationClient(cfg),
+		ReconciliationBillImport: NewReconciliationBillImportClient(cfg),
+		RefreshToken:             NewRefreshTokenClient(cfg),
+		Refund:                   NewRefundClient(cfg),
+		Role:                     NewRoleClient(cfg),
+		RoutingRule:              NewRoutingRuleClient(cfg),
+		RoutingTarget:            NewRoutingTargetClient(cfg),
+		User:                     NewUserClient(cfg),
+		WebhookDelivery:          NewWebhookDeliveryClient(cfg),
+		WebhookDeliveryReplay:    NewWebhookDeliveryReplayClient(cfg),
+		WebhookDeliveryRetry:     NewWebhookDeliveryRetryClient(cfg),
+		WebhookEvent:             NewWebhookEventClient(cfg),
 	}, nil
 }
 
@@ -258,9 +294,11 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.App, c.CasbinRule, c.ChannelAccount, c.GatewayConfig, c.PaymentOrder,
-		c.PaymentReconciliation, c.RefreshToken, c.Refund, c.Role, c.RoutingRule,
-		c.RoutingTarget, c.User, c.WebhookDelivery, c.WebhookEvent,
+		c.App, c.CasbinRule, c.ChannelAccount, c.GatewayConfig, c.PaymentCloseCheck,
+		c.PaymentDiscrepancy, c.PaymentDiscrepancyAction, c.PaymentOrder,
+		c.PaymentReconciliation, c.ReconciliationBillImport, c.RefreshToken, c.Refund,
+		c.Role, c.RoutingRule, c.RoutingTarget, c.User, c.WebhookDelivery,
+		c.WebhookDeliveryReplay, c.WebhookDeliveryRetry, c.WebhookEvent,
 	} {
 		n.Use(hooks...)
 	}
@@ -270,9 +308,11 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.App, c.CasbinRule, c.ChannelAccount, c.GatewayConfig, c.PaymentOrder,
-		c.PaymentReconciliation, c.RefreshToken, c.Refund, c.Role, c.RoutingRule,
-		c.RoutingTarget, c.User, c.WebhookDelivery, c.WebhookEvent,
+		c.App, c.CasbinRule, c.ChannelAccount, c.GatewayConfig, c.PaymentCloseCheck,
+		c.PaymentDiscrepancy, c.PaymentDiscrepancyAction, c.PaymentOrder,
+		c.PaymentReconciliation, c.ReconciliationBillImport, c.RefreshToken, c.Refund,
+		c.Role, c.RoutingRule, c.RoutingTarget, c.User, c.WebhookDelivery,
+		c.WebhookDeliveryReplay, c.WebhookDeliveryRetry, c.WebhookEvent,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -289,10 +329,18 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ChannelAccount.mutate(ctx, m)
 	case *GatewayConfigMutation:
 		return c.GatewayConfig.mutate(ctx, m)
+	case *PaymentCloseCheckMutation:
+		return c.PaymentCloseCheck.mutate(ctx, m)
+	case *PaymentDiscrepancyMutation:
+		return c.PaymentDiscrepancy.mutate(ctx, m)
+	case *PaymentDiscrepancyActionMutation:
+		return c.PaymentDiscrepancyAction.mutate(ctx, m)
 	case *PaymentOrderMutation:
 		return c.PaymentOrder.mutate(ctx, m)
 	case *PaymentReconciliationMutation:
 		return c.PaymentReconciliation.mutate(ctx, m)
+	case *ReconciliationBillImportMutation:
+		return c.ReconciliationBillImport.mutate(ctx, m)
 	case *RefreshTokenMutation:
 		return c.RefreshToken.mutate(ctx, m)
 	case *RefundMutation:
@@ -307,6 +355,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	case *WebhookDeliveryMutation:
 		return c.WebhookDelivery.mutate(ctx, m)
+	case *WebhookDeliveryReplayMutation:
+		return c.WebhookDeliveryReplay.mutate(ctx, m)
+	case *WebhookDeliveryRetryMutation:
+		return c.WebhookDeliveryRetry.mutate(ctx, m)
 	case *WebhookEventMutation:
 		return c.WebhookEvent.mutate(ctx, m)
 	default:
@@ -846,6 +898,405 @@ func (c *GatewayConfigClient) mutate(ctx context.Context, m *GatewayConfigMutati
 	}
 }
 
+// PaymentCloseCheckClient is a client for the PaymentCloseCheck schema.
+type PaymentCloseCheckClient struct {
+	config
+}
+
+// NewPaymentCloseCheckClient returns a client for the PaymentCloseCheck from the given config.
+func NewPaymentCloseCheckClient(c config) *PaymentCloseCheckClient {
+	return &PaymentCloseCheckClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `paymentclosecheck.Hooks(f(g(h())))`.
+func (c *PaymentCloseCheckClient) Use(hooks ...Hook) {
+	c.hooks.PaymentCloseCheck = append(c.hooks.PaymentCloseCheck, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `paymentclosecheck.Intercept(f(g(h())))`.
+func (c *PaymentCloseCheckClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PaymentCloseCheck = append(c.inters.PaymentCloseCheck, interceptors...)
+}
+
+// Create returns a builder for creating a PaymentCloseCheck entity.
+func (c *PaymentCloseCheckClient) Create() *PaymentCloseCheckCreate {
+	mutation := newPaymentCloseCheckMutation(c.config, OpCreate)
+	return &PaymentCloseCheckCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PaymentCloseCheck entities.
+func (c *PaymentCloseCheckClient) CreateBulk(builders ...*PaymentCloseCheckCreate) *PaymentCloseCheckCreateBulk {
+	return &PaymentCloseCheckCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PaymentCloseCheckClient) MapCreateBulk(slice any, setFunc func(*PaymentCloseCheckCreate, int)) *PaymentCloseCheckCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PaymentCloseCheckCreateBulk{err: fmt.Errorf("calling to PaymentCloseCheckClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PaymentCloseCheckCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PaymentCloseCheckCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PaymentCloseCheck.
+func (c *PaymentCloseCheckClient) Update() *PaymentCloseCheckUpdate {
+	mutation := newPaymentCloseCheckMutation(c.config, OpUpdate)
+	return &PaymentCloseCheckUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PaymentCloseCheckClient) UpdateOne(_m *PaymentCloseCheck) *PaymentCloseCheckUpdateOne {
+	mutation := newPaymentCloseCheckMutation(c.config, OpUpdateOne, withPaymentCloseCheck(_m))
+	return &PaymentCloseCheckUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PaymentCloseCheckClient) UpdateOneID(id int) *PaymentCloseCheckUpdateOne {
+	mutation := newPaymentCloseCheckMutation(c.config, OpUpdateOne, withPaymentCloseCheckID(id))
+	return &PaymentCloseCheckUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PaymentCloseCheck.
+func (c *PaymentCloseCheckClient) Delete() *PaymentCloseCheckDelete {
+	mutation := newPaymentCloseCheckMutation(c.config, OpDelete)
+	return &PaymentCloseCheckDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PaymentCloseCheckClient) DeleteOne(_m *PaymentCloseCheck) *PaymentCloseCheckDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PaymentCloseCheckClient) DeleteOneID(id int) *PaymentCloseCheckDeleteOne {
+	builder := c.Delete().Where(paymentclosecheck.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PaymentCloseCheckDeleteOne{builder}
+}
+
+// Query returns a query builder for PaymentCloseCheck.
+func (c *PaymentCloseCheckClient) Query() *PaymentCloseCheckQuery {
+	return &PaymentCloseCheckQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePaymentCloseCheck},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PaymentCloseCheck entity by its id.
+func (c *PaymentCloseCheckClient) Get(ctx context.Context, id int) (*PaymentCloseCheck, error) {
+	return c.Query().Where(paymentclosecheck.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PaymentCloseCheckClient) GetX(ctx context.Context, id int) *PaymentCloseCheck {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PaymentCloseCheckClient) Hooks() []Hook {
+	return c.hooks.PaymentCloseCheck
+}
+
+// Interceptors returns the client interceptors.
+func (c *PaymentCloseCheckClient) Interceptors() []Interceptor {
+	return c.inters.PaymentCloseCheck
+}
+
+func (c *PaymentCloseCheckClient) mutate(ctx context.Context, m *PaymentCloseCheckMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PaymentCloseCheckCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PaymentCloseCheckUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PaymentCloseCheckUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PaymentCloseCheckDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PaymentCloseCheck mutation op: %q", m.Op())
+	}
+}
+
+// PaymentDiscrepancyClient is a client for the PaymentDiscrepancy schema.
+type PaymentDiscrepancyClient struct {
+	config
+}
+
+// NewPaymentDiscrepancyClient returns a client for the PaymentDiscrepancy from the given config.
+func NewPaymentDiscrepancyClient(c config) *PaymentDiscrepancyClient {
+	return &PaymentDiscrepancyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `paymentdiscrepancy.Hooks(f(g(h())))`.
+func (c *PaymentDiscrepancyClient) Use(hooks ...Hook) {
+	c.hooks.PaymentDiscrepancy = append(c.hooks.PaymentDiscrepancy, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `paymentdiscrepancy.Intercept(f(g(h())))`.
+func (c *PaymentDiscrepancyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PaymentDiscrepancy = append(c.inters.PaymentDiscrepancy, interceptors...)
+}
+
+// Create returns a builder for creating a PaymentDiscrepancy entity.
+func (c *PaymentDiscrepancyClient) Create() *PaymentDiscrepancyCreate {
+	mutation := newPaymentDiscrepancyMutation(c.config, OpCreate)
+	return &PaymentDiscrepancyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PaymentDiscrepancy entities.
+func (c *PaymentDiscrepancyClient) CreateBulk(builders ...*PaymentDiscrepancyCreate) *PaymentDiscrepancyCreateBulk {
+	return &PaymentDiscrepancyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PaymentDiscrepancyClient) MapCreateBulk(slice any, setFunc func(*PaymentDiscrepancyCreate, int)) *PaymentDiscrepancyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PaymentDiscrepancyCreateBulk{err: fmt.Errorf("calling to PaymentDiscrepancyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PaymentDiscrepancyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PaymentDiscrepancyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PaymentDiscrepancy.
+func (c *PaymentDiscrepancyClient) Update() *PaymentDiscrepancyUpdate {
+	mutation := newPaymentDiscrepancyMutation(c.config, OpUpdate)
+	return &PaymentDiscrepancyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PaymentDiscrepancyClient) UpdateOne(_m *PaymentDiscrepancy) *PaymentDiscrepancyUpdateOne {
+	mutation := newPaymentDiscrepancyMutation(c.config, OpUpdateOne, withPaymentDiscrepancy(_m))
+	return &PaymentDiscrepancyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PaymentDiscrepancyClient) UpdateOneID(id int) *PaymentDiscrepancyUpdateOne {
+	mutation := newPaymentDiscrepancyMutation(c.config, OpUpdateOne, withPaymentDiscrepancyID(id))
+	return &PaymentDiscrepancyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PaymentDiscrepancy.
+func (c *PaymentDiscrepancyClient) Delete() *PaymentDiscrepancyDelete {
+	mutation := newPaymentDiscrepancyMutation(c.config, OpDelete)
+	return &PaymentDiscrepancyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PaymentDiscrepancyClient) DeleteOne(_m *PaymentDiscrepancy) *PaymentDiscrepancyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PaymentDiscrepancyClient) DeleteOneID(id int) *PaymentDiscrepancyDeleteOne {
+	builder := c.Delete().Where(paymentdiscrepancy.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PaymentDiscrepancyDeleteOne{builder}
+}
+
+// Query returns a query builder for PaymentDiscrepancy.
+func (c *PaymentDiscrepancyClient) Query() *PaymentDiscrepancyQuery {
+	return &PaymentDiscrepancyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePaymentDiscrepancy},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PaymentDiscrepancy entity by its id.
+func (c *PaymentDiscrepancyClient) Get(ctx context.Context, id int) (*PaymentDiscrepancy, error) {
+	return c.Query().Where(paymentdiscrepancy.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PaymentDiscrepancyClient) GetX(ctx context.Context, id int) *PaymentDiscrepancy {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PaymentDiscrepancyClient) Hooks() []Hook {
+	return c.hooks.PaymentDiscrepancy
+}
+
+// Interceptors returns the client interceptors.
+func (c *PaymentDiscrepancyClient) Interceptors() []Interceptor {
+	return c.inters.PaymentDiscrepancy
+}
+
+func (c *PaymentDiscrepancyClient) mutate(ctx context.Context, m *PaymentDiscrepancyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PaymentDiscrepancyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PaymentDiscrepancyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PaymentDiscrepancyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PaymentDiscrepancyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PaymentDiscrepancy mutation op: %q", m.Op())
+	}
+}
+
+// PaymentDiscrepancyActionClient is a client for the PaymentDiscrepancyAction schema.
+type PaymentDiscrepancyActionClient struct {
+	config
+}
+
+// NewPaymentDiscrepancyActionClient returns a client for the PaymentDiscrepancyAction from the given config.
+func NewPaymentDiscrepancyActionClient(c config) *PaymentDiscrepancyActionClient {
+	return &PaymentDiscrepancyActionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `paymentdiscrepancyaction.Hooks(f(g(h())))`.
+func (c *PaymentDiscrepancyActionClient) Use(hooks ...Hook) {
+	c.hooks.PaymentDiscrepancyAction = append(c.hooks.PaymentDiscrepancyAction, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `paymentdiscrepancyaction.Intercept(f(g(h())))`.
+func (c *PaymentDiscrepancyActionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PaymentDiscrepancyAction = append(c.inters.PaymentDiscrepancyAction, interceptors...)
+}
+
+// Create returns a builder for creating a PaymentDiscrepancyAction entity.
+func (c *PaymentDiscrepancyActionClient) Create() *PaymentDiscrepancyActionCreate {
+	mutation := newPaymentDiscrepancyActionMutation(c.config, OpCreate)
+	return &PaymentDiscrepancyActionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PaymentDiscrepancyAction entities.
+func (c *PaymentDiscrepancyActionClient) CreateBulk(builders ...*PaymentDiscrepancyActionCreate) *PaymentDiscrepancyActionCreateBulk {
+	return &PaymentDiscrepancyActionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PaymentDiscrepancyActionClient) MapCreateBulk(slice any, setFunc func(*PaymentDiscrepancyActionCreate, int)) *PaymentDiscrepancyActionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PaymentDiscrepancyActionCreateBulk{err: fmt.Errorf("calling to PaymentDiscrepancyActionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PaymentDiscrepancyActionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PaymentDiscrepancyActionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PaymentDiscrepancyAction.
+func (c *PaymentDiscrepancyActionClient) Update() *PaymentDiscrepancyActionUpdate {
+	mutation := newPaymentDiscrepancyActionMutation(c.config, OpUpdate)
+	return &PaymentDiscrepancyActionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PaymentDiscrepancyActionClient) UpdateOne(_m *PaymentDiscrepancyAction) *PaymentDiscrepancyActionUpdateOne {
+	mutation := newPaymentDiscrepancyActionMutation(c.config, OpUpdateOne, withPaymentDiscrepancyAction(_m))
+	return &PaymentDiscrepancyActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PaymentDiscrepancyActionClient) UpdateOneID(id int) *PaymentDiscrepancyActionUpdateOne {
+	mutation := newPaymentDiscrepancyActionMutation(c.config, OpUpdateOne, withPaymentDiscrepancyActionID(id))
+	return &PaymentDiscrepancyActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PaymentDiscrepancyAction.
+func (c *PaymentDiscrepancyActionClient) Delete() *PaymentDiscrepancyActionDelete {
+	mutation := newPaymentDiscrepancyActionMutation(c.config, OpDelete)
+	return &PaymentDiscrepancyActionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PaymentDiscrepancyActionClient) DeleteOne(_m *PaymentDiscrepancyAction) *PaymentDiscrepancyActionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PaymentDiscrepancyActionClient) DeleteOneID(id int) *PaymentDiscrepancyActionDeleteOne {
+	builder := c.Delete().Where(paymentdiscrepancyaction.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PaymentDiscrepancyActionDeleteOne{builder}
+}
+
+// Query returns a query builder for PaymentDiscrepancyAction.
+func (c *PaymentDiscrepancyActionClient) Query() *PaymentDiscrepancyActionQuery {
+	return &PaymentDiscrepancyActionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePaymentDiscrepancyAction},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PaymentDiscrepancyAction entity by its id.
+func (c *PaymentDiscrepancyActionClient) Get(ctx context.Context, id int) (*PaymentDiscrepancyAction, error) {
+	return c.Query().Where(paymentdiscrepancyaction.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PaymentDiscrepancyActionClient) GetX(ctx context.Context, id int) *PaymentDiscrepancyAction {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PaymentDiscrepancyActionClient) Hooks() []Hook {
+	return c.hooks.PaymentDiscrepancyAction
+}
+
+// Interceptors returns the client interceptors.
+func (c *PaymentDiscrepancyActionClient) Interceptors() []Interceptor {
+	return c.inters.PaymentDiscrepancyAction
+}
+
+func (c *PaymentDiscrepancyActionClient) mutate(ctx context.Context, m *PaymentDiscrepancyActionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PaymentDiscrepancyActionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PaymentDiscrepancyActionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PaymentDiscrepancyActionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PaymentDiscrepancyActionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PaymentDiscrepancyAction mutation op: %q", m.Op())
+	}
+}
+
 // PaymentOrderClient is a client for the PaymentOrder schema.
 type PaymentOrderClient struct {
 	config
@@ -1109,6 +1560,139 @@ func (c *PaymentReconciliationClient) mutate(ctx context.Context, m *PaymentReco
 		return (&PaymentReconciliationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown PaymentReconciliation mutation op: %q", m.Op())
+	}
+}
+
+// ReconciliationBillImportClient is a client for the ReconciliationBillImport schema.
+type ReconciliationBillImportClient struct {
+	config
+}
+
+// NewReconciliationBillImportClient returns a client for the ReconciliationBillImport from the given config.
+func NewReconciliationBillImportClient(c config) *ReconciliationBillImportClient {
+	return &ReconciliationBillImportClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `reconciliationbillimport.Hooks(f(g(h())))`.
+func (c *ReconciliationBillImportClient) Use(hooks ...Hook) {
+	c.hooks.ReconciliationBillImport = append(c.hooks.ReconciliationBillImport, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `reconciliationbillimport.Intercept(f(g(h())))`.
+func (c *ReconciliationBillImportClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReconciliationBillImport = append(c.inters.ReconciliationBillImport, interceptors...)
+}
+
+// Create returns a builder for creating a ReconciliationBillImport entity.
+func (c *ReconciliationBillImportClient) Create() *ReconciliationBillImportCreate {
+	mutation := newReconciliationBillImportMutation(c.config, OpCreate)
+	return &ReconciliationBillImportCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReconciliationBillImport entities.
+func (c *ReconciliationBillImportClient) CreateBulk(builders ...*ReconciliationBillImportCreate) *ReconciliationBillImportCreateBulk {
+	return &ReconciliationBillImportCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReconciliationBillImportClient) MapCreateBulk(slice any, setFunc func(*ReconciliationBillImportCreate, int)) *ReconciliationBillImportCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReconciliationBillImportCreateBulk{err: fmt.Errorf("calling to ReconciliationBillImportClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReconciliationBillImportCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReconciliationBillImportCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReconciliationBillImport.
+func (c *ReconciliationBillImportClient) Update() *ReconciliationBillImportUpdate {
+	mutation := newReconciliationBillImportMutation(c.config, OpUpdate)
+	return &ReconciliationBillImportUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReconciliationBillImportClient) UpdateOne(_m *ReconciliationBillImport) *ReconciliationBillImportUpdateOne {
+	mutation := newReconciliationBillImportMutation(c.config, OpUpdateOne, withReconciliationBillImport(_m))
+	return &ReconciliationBillImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReconciliationBillImportClient) UpdateOneID(id int) *ReconciliationBillImportUpdateOne {
+	mutation := newReconciliationBillImportMutation(c.config, OpUpdateOne, withReconciliationBillImportID(id))
+	return &ReconciliationBillImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReconciliationBillImport.
+func (c *ReconciliationBillImportClient) Delete() *ReconciliationBillImportDelete {
+	mutation := newReconciliationBillImportMutation(c.config, OpDelete)
+	return &ReconciliationBillImportDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReconciliationBillImportClient) DeleteOne(_m *ReconciliationBillImport) *ReconciliationBillImportDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReconciliationBillImportClient) DeleteOneID(id int) *ReconciliationBillImportDeleteOne {
+	builder := c.Delete().Where(reconciliationbillimport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReconciliationBillImportDeleteOne{builder}
+}
+
+// Query returns a query builder for ReconciliationBillImport.
+func (c *ReconciliationBillImportClient) Query() *ReconciliationBillImportQuery {
+	return &ReconciliationBillImportQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReconciliationBillImport},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReconciliationBillImport entity by its id.
+func (c *ReconciliationBillImportClient) Get(ctx context.Context, id int) (*ReconciliationBillImport, error) {
+	return c.Query().Where(reconciliationbillimport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReconciliationBillImportClient) GetX(ctx context.Context, id int) *ReconciliationBillImport {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ReconciliationBillImportClient) Hooks() []Hook {
+	return c.hooks.ReconciliationBillImport
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReconciliationBillImportClient) Interceptors() []Interceptor {
+	return c.inters.ReconciliationBillImport
+}
+
+func (c *ReconciliationBillImportClient) mutate(ctx context.Context, m *ReconciliationBillImportMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReconciliationBillImportCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReconciliationBillImportUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReconciliationBillImportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReconciliationBillImportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ReconciliationBillImport mutation op: %q", m.Op())
 	}
 }
 
@@ -2107,6 +2691,272 @@ func (c *WebhookDeliveryClient) mutate(ctx context.Context, m *WebhookDeliveryMu
 	}
 }
 
+// WebhookDeliveryReplayClient is a client for the WebhookDeliveryReplay schema.
+type WebhookDeliveryReplayClient struct {
+	config
+}
+
+// NewWebhookDeliveryReplayClient returns a client for the WebhookDeliveryReplay from the given config.
+func NewWebhookDeliveryReplayClient(c config) *WebhookDeliveryReplayClient {
+	return &WebhookDeliveryReplayClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `webhookdeliveryreplay.Hooks(f(g(h())))`.
+func (c *WebhookDeliveryReplayClient) Use(hooks ...Hook) {
+	c.hooks.WebhookDeliveryReplay = append(c.hooks.WebhookDeliveryReplay, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `webhookdeliveryreplay.Intercept(f(g(h())))`.
+func (c *WebhookDeliveryReplayClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WebhookDeliveryReplay = append(c.inters.WebhookDeliveryReplay, interceptors...)
+}
+
+// Create returns a builder for creating a WebhookDeliveryReplay entity.
+func (c *WebhookDeliveryReplayClient) Create() *WebhookDeliveryReplayCreate {
+	mutation := newWebhookDeliveryReplayMutation(c.config, OpCreate)
+	return &WebhookDeliveryReplayCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WebhookDeliveryReplay entities.
+func (c *WebhookDeliveryReplayClient) CreateBulk(builders ...*WebhookDeliveryReplayCreate) *WebhookDeliveryReplayCreateBulk {
+	return &WebhookDeliveryReplayCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WebhookDeliveryReplayClient) MapCreateBulk(slice any, setFunc func(*WebhookDeliveryReplayCreate, int)) *WebhookDeliveryReplayCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WebhookDeliveryReplayCreateBulk{err: fmt.Errorf("calling to WebhookDeliveryReplayClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WebhookDeliveryReplayCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WebhookDeliveryReplayCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WebhookDeliveryReplay.
+func (c *WebhookDeliveryReplayClient) Update() *WebhookDeliveryReplayUpdate {
+	mutation := newWebhookDeliveryReplayMutation(c.config, OpUpdate)
+	return &WebhookDeliveryReplayUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WebhookDeliveryReplayClient) UpdateOne(_m *WebhookDeliveryReplay) *WebhookDeliveryReplayUpdateOne {
+	mutation := newWebhookDeliveryReplayMutation(c.config, OpUpdateOne, withWebhookDeliveryReplay(_m))
+	return &WebhookDeliveryReplayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WebhookDeliveryReplayClient) UpdateOneID(id int) *WebhookDeliveryReplayUpdateOne {
+	mutation := newWebhookDeliveryReplayMutation(c.config, OpUpdateOne, withWebhookDeliveryReplayID(id))
+	return &WebhookDeliveryReplayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WebhookDeliveryReplay.
+func (c *WebhookDeliveryReplayClient) Delete() *WebhookDeliveryReplayDelete {
+	mutation := newWebhookDeliveryReplayMutation(c.config, OpDelete)
+	return &WebhookDeliveryReplayDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WebhookDeliveryReplayClient) DeleteOne(_m *WebhookDeliveryReplay) *WebhookDeliveryReplayDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WebhookDeliveryReplayClient) DeleteOneID(id int) *WebhookDeliveryReplayDeleteOne {
+	builder := c.Delete().Where(webhookdeliveryreplay.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WebhookDeliveryReplayDeleteOne{builder}
+}
+
+// Query returns a query builder for WebhookDeliveryReplay.
+func (c *WebhookDeliveryReplayClient) Query() *WebhookDeliveryReplayQuery {
+	return &WebhookDeliveryReplayQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWebhookDeliveryReplay},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WebhookDeliveryReplay entity by its id.
+func (c *WebhookDeliveryReplayClient) Get(ctx context.Context, id int) (*WebhookDeliveryReplay, error) {
+	return c.Query().Where(webhookdeliveryreplay.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WebhookDeliveryReplayClient) GetX(ctx context.Context, id int) *WebhookDeliveryReplay {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *WebhookDeliveryReplayClient) Hooks() []Hook {
+	return c.hooks.WebhookDeliveryReplay
+}
+
+// Interceptors returns the client interceptors.
+func (c *WebhookDeliveryReplayClient) Interceptors() []Interceptor {
+	return c.inters.WebhookDeliveryReplay
+}
+
+func (c *WebhookDeliveryReplayClient) mutate(ctx context.Context, m *WebhookDeliveryReplayMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WebhookDeliveryReplayCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WebhookDeliveryReplayUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WebhookDeliveryReplayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WebhookDeliveryReplayDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown WebhookDeliveryReplay mutation op: %q", m.Op())
+	}
+}
+
+// WebhookDeliveryRetryClient is a client for the WebhookDeliveryRetry schema.
+type WebhookDeliveryRetryClient struct {
+	config
+}
+
+// NewWebhookDeliveryRetryClient returns a client for the WebhookDeliveryRetry from the given config.
+func NewWebhookDeliveryRetryClient(c config) *WebhookDeliveryRetryClient {
+	return &WebhookDeliveryRetryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `webhookdeliveryretry.Hooks(f(g(h())))`.
+func (c *WebhookDeliveryRetryClient) Use(hooks ...Hook) {
+	c.hooks.WebhookDeliveryRetry = append(c.hooks.WebhookDeliveryRetry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `webhookdeliveryretry.Intercept(f(g(h())))`.
+func (c *WebhookDeliveryRetryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WebhookDeliveryRetry = append(c.inters.WebhookDeliveryRetry, interceptors...)
+}
+
+// Create returns a builder for creating a WebhookDeliveryRetry entity.
+func (c *WebhookDeliveryRetryClient) Create() *WebhookDeliveryRetryCreate {
+	mutation := newWebhookDeliveryRetryMutation(c.config, OpCreate)
+	return &WebhookDeliveryRetryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WebhookDeliveryRetry entities.
+func (c *WebhookDeliveryRetryClient) CreateBulk(builders ...*WebhookDeliveryRetryCreate) *WebhookDeliveryRetryCreateBulk {
+	return &WebhookDeliveryRetryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WebhookDeliveryRetryClient) MapCreateBulk(slice any, setFunc func(*WebhookDeliveryRetryCreate, int)) *WebhookDeliveryRetryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WebhookDeliveryRetryCreateBulk{err: fmt.Errorf("calling to WebhookDeliveryRetryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WebhookDeliveryRetryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WebhookDeliveryRetryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WebhookDeliveryRetry.
+func (c *WebhookDeliveryRetryClient) Update() *WebhookDeliveryRetryUpdate {
+	mutation := newWebhookDeliveryRetryMutation(c.config, OpUpdate)
+	return &WebhookDeliveryRetryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WebhookDeliveryRetryClient) UpdateOne(_m *WebhookDeliveryRetry) *WebhookDeliveryRetryUpdateOne {
+	mutation := newWebhookDeliveryRetryMutation(c.config, OpUpdateOne, withWebhookDeliveryRetry(_m))
+	return &WebhookDeliveryRetryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WebhookDeliveryRetryClient) UpdateOneID(id int) *WebhookDeliveryRetryUpdateOne {
+	mutation := newWebhookDeliveryRetryMutation(c.config, OpUpdateOne, withWebhookDeliveryRetryID(id))
+	return &WebhookDeliveryRetryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WebhookDeliveryRetry.
+func (c *WebhookDeliveryRetryClient) Delete() *WebhookDeliveryRetryDelete {
+	mutation := newWebhookDeliveryRetryMutation(c.config, OpDelete)
+	return &WebhookDeliveryRetryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WebhookDeliveryRetryClient) DeleteOne(_m *WebhookDeliveryRetry) *WebhookDeliveryRetryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WebhookDeliveryRetryClient) DeleteOneID(id int) *WebhookDeliveryRetryDeleteOne {
+	builder := c.Delete().Where(webhookdeliveryretry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WebhookDeliveryRetryDeleteOne{builder}
+}
+
+// Query returns a query builder for WebhookDeliveryRetry.
+func (c *WebhookDeliveryRetryClient) Query() *WebhookDeliveryRetryQuery {
+	return &WebhookDeliveryRetryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWebhookDeliveryRetry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WebhookDeliveryRetry entity by its id.
+func (c *WebhookDeliveryRetryClient) Get(ctx context.Context, id int) (*WebhookDeliveryRetry, error) {
+	return c.Query().Where(webhookdeliveryretry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WebhookDeliveryRetryClient) GetX(ctx context.Context, id int) *WebhookDeliveryRetry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *WebhookDeliveryRetryClient) Hooks() []Hook {
+	return c.hooks.WebhookDeliveryRetry
+}
+
+// Interceptors returns the client interceptors.
+func (c *WebhookDeliveryRetryClient) Interceptors() []Interceptor {
+	return c.inters.WebhookDeliveryRetry
+}
+
+func (c *WebhookDeliveryRetryClient) mutate(ctx context.Context, m *WebhookDeliveryRetryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WebhookDeliveryRetryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WebhookDeliveryRetryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WebhookDeliveryRetryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WebhookDeliveryRetryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown WebhookDeliveryRetry mutation op: %q", m.Op())
+	}
+}
+
 // WebhookEventClient is a client for the WebhookEvent schema.
 type WebhookEventClient struct {
 	config
@@ -2243,13 +3093,17 @@ func (c *WebhookEventClient) mutate(ctx context.Context, m *WebhookEventMutation
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		App, CasbinRule, ChannelAccount, GatewayConfig, PaymentOrder,
-		PaymentReconciliation, RefreshToken, Refund, Role, RoutingRule, RoutingTarget,
-		User, WebhookDelivery, WebhookEvent []ent.Hook
+		App, CasbinRule, ChannelAccount, GatewayConfig, PaymentCloseCheck,
+		PaymentDiscrepancy, PaymentDiscrepancyAction, PaymentOrder,
+		PaymentReconciliation, ReconciliationBillImport, RefreshToken, Refund, Role,
+		RoutingRule, RoutingTarget, User, WebhookDelivery, WebhookDeliveryReplay,
+		WebhookDeliveryRetry, WebhookEvent []ent.Hook
 	}
 	inters struct {
-		App, CasbinRule, ChannelAccount, GatewayConfig, PaymentOrder,
-		PaymentReconciliation, RefreshToken, Refund, Role, RoutingRule, RoutingTarget,
-		User, WebhookDelivery, WebhookEvent []ent.Interceptor
+		App, CasbinRule, ChannelAccount, GatewayConfig, PaymentCloseCheck,
+		PaymentDiscrepancy, PaymentDiscrepancyAction, PaymentOrder,
+		PaymentReconciliation, ReconciliationBillImport, RefreshToken, Refund, Role,
+		RoutingRule, RoutingTarget, User, WebhookDelivery, WebhookDeliveryReplay,
+		WebhookDeliveryRetry, WebhookEvent []ent.Interceptor
 	}
 )

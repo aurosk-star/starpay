@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-pay/gopay"
 	gopayalipay "github.com/go-pay/gopay/alipay"
@@ -167,6 +168,7 @@ func (p Provider) ParseNotify(ctx context.Context, req provider.NotifyRequest) (
 		Amount:         amount,
 		Currency:       "CNY",
 		FailureReason:  tradeStatus,
+		ProviderPaidAt: parseAlipayPaidAt(bodyMap.GetString("gmt_payment")),
 		Raw:            bodyMapToMap(bodyMap),
 	}, nil
 }
@@ -217,11 +219,20 @@ func (p Provider) QueryPayment(ctx context.Context, req provider.QueryPaymentReq
 		Amount:          amount,
 		Currency:        "CNY",
 		FailureReason:   strings.TrimSpace(rsp.TradeStatus),
+		ProviderPaidAt:  parseAlipayPaidAt(rsp.SendPayDate),
 		Raw: map[string]any{
 			"trade_no": rsp.TradeNo, "out_trade_no": rsp.OutTradeNo,
 			"trade_status": rsp.TradeStatus, "total_amount": rsp.TotalAmount,
 		},
 	}, nil
+}
+
+func parseAlipayPaidAt(value string) *time.Time {
+	paidAt, err := time.ParseInLocation(time.DateTime, strings.TrimSpace(value), time.FixedZone("CST", 8*60*60))
+	if err != nil {
+		return nil
+	}
+	return &paidAt
 }
 
 func (p Provider) ClosePayment(ctx context.Context, req provider.ClosePaymentRequest) error {
@@ -302,6 +313,9 @@ func (p Provider) QueryRefund(ctx context.Context, req provider.QueryRefundReque
 		return nil, err
 	}
 	if rsp == nil || rsp.StatusCode != http.StatusOK {
+		if code := alipayRefundQueryError(rsp).Code; code == "ACQ.REFUND_NOT_EXIST" || code == "ACQ.REFUND_NOT_FOUND" {
+			return nil, provider.ErrRefundNotFound
+		}
 		return nil, alipayAPIError("refund query", alipayRefundQueryStatusCode(rsp), alipayRefundQueryError(rsp))
 	}
 	amount, err := parseAlipayAmount(rsp.RefundAmount)

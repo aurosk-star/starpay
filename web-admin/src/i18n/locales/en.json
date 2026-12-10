@@ -22,6 +22,10 @@
     "all": "All",
     "loading": "Loading...",
     "view": "View",
+    "back": "Back",
+    "pickDate": "Pick a date",
+    "pickMonth": "Choose the month",
+    "pickYear": "Choose the year",
     "retry": "Retry",
     "admin": "Administrator",
     "adminEmail": "admin@example.com",
@@ -123,6 +127,7 @@
     "webhooks": "Webhooks",
     "refunds": "Refunds",
     "reconciliations": "Compensation",
+    "reconciliationOverview": "Compensation overview",
     "testPay": "Test payment",
     "subscriptions": "Subscriptions",
     "groups": {
@@ -176,6 +181,59 @@
       "createdAt": "Created at"
     }
   },
+  "discrepancies": {
+    "title": "Payment discrepancies",
+    "detail": "Discrepancy details",
+    "kind": "Discrepancy",
+    "observedAt": "Detected at",
+    "tradeNo": "Channel transaction",
+    "localStatus": "Local order status",
+    "evidence": "Channel evidence",
+    "empty": "No discrepancies found.",
+    "loadFailed": "Could not load discrepancies.",
+    "saveFailed": "Could not save the discrepancy action.",
+    "action": "Action",
+    "reason": "Reason",
+    "merchantConfirmation": "I have confirmed the outcome with the merchant",
+    "confirmNoFulfillment": "The merchant has confirmed this order will not be fulfilled",
+    "webhook": "Payment notification",
+    "billImport": "WeChat Pay trade bill",
+    "billAccount": "Channel account ID",
+    "billDate": "Bill date",
+    "billFile": "CSV bill",
+    "importBill": "Import and compare",
+    "billFailed": "Could not import the trade bill.",
+    "billResult": "Compared {{rows}} rows and found {{differences}} discrepancies.",
+    "billFrom": "From",
+    "billTo": "Through",
+    "billCoverage": "Check bill coverage",
+    "billMissing": "Missing dates: {{dates}}",
+    "billComplete": "All dates in the range have a bill import.",
+    "submit": "Confirm action",
+    "status": {
+      "open": "Open",
+      "processing": "In progress",
+      "resolved": "Resolved"
+    },
+    "kinds": {
+      "closed_but_paid": "Closed locally, paid at channel",
+      "bill_order_missing": "Order missing locally",
+      "bill_refund_missing": "Refund missing locally",
+      "bill_refund_mismatch": "Refund mismatch",
+      "bill_refund_unconfirmed": "Refund not confirmed by bill",
+      "bill_account_mismatch": "Channel account mismatch",
+      "bill_amount_mismatch": "Amount or currency mismatch",
+      "bill_payment_status_mismatch": "Payment status mismatch",
+      "bill_trade_mismatch": "Transaction ID mismatch"
+    },
+    "actions": {
+      "review": "Record review",
+      "claim_refund": "Claim refund review",
+      "resolve_refund": "Verify refund and resolve",
+      "confirm_fulfillment": "Confirm fulfillment and correct payment",
+      "resolve_fulfillment": "Verify notification and resolve"
+    }
+  },
   "reconciliations": {
     "title": "Payment compensation",
     "description": "Review provider query attempts and manually recover unresolved payments.",
@@ -205,6 +263,13 @@
       "attempts": "Attempts",
       "providerStatus": "Provider status",
       "nextAttempt": "Next attempt"
+    },
+    "closeChecks": {
+      "title": "Close-check tasks",
+      "loadFailed": "Failed to load close-check tasks.",
+      "fields": { "status": "Status", "channel": "Channel", "order": "Gateway order no." },
+      "table": { "order": "Order", "channel": "Channel", "source": "Source", "status": "Status", "attempts": "Attempts", "lastResult": "Last result", "updatedAt": "Updated at" },
+      "sources": { "admin": "Admin", "merchant": "Merchant", "historical": "Historical", "system": "System" }
     }
   },
   "webhooks": {
@@ -212,6 +277,19 @@
     "description": "Review business app deliveries, failure reasons, and retries.",
     "loadFailed": "Failed to load webhook data.",
     "retryFailed": "Failed to retry webhook delivery.",
+    "replay": "Replay successful delivery",
+    "replayReasonDescription": "Send the same event to its recorded target. The original success and this replay outcome are recorded separately.",
+    "replayFailed": "The replay did not receive a successful response. Check the replay history.",
+    "replaySucceeded": "The replay was acknowledged.",
+    "replayPending": "The replay result is unconfirmed. Check the replay history before starting another replay.",
+    "replayStatus": {
+      "processing": "Unconfirmed",
+      "unknown": "Result unavailable",
+      "failed": "Failed",
+      "succeeded": "Acknowledged"
+    },
+    "retryReasonDescription": "The retry reason and previous delivery result will be recorded.",
+    "retryReasonPlaceholder": "Reason",
     "filters": "Filters",
     "view": "View",
     "retry": "Retry",
@@ -225,6 +303,7 @@
       "note": "Note",
       "requestNote": "This panel shows key fields for integration testing. Full raw data is preserved on the right.",
       "deliveryNo": "Delivery no.",
+      "eventId": "Event ID",
       "status": "Status",
       "eventType": "Event type",
       "app": "App ID",
@@ -237,7 +316,14 @@
       "succeededAt": "Succeeded at",
       "createdAt": "Created at",
       "lastError": "Last error",
-      "lastResponseBody": "Last response body"
+      "lastResponseBody": "Last response body",
+      "retryHistory": "Retry history",
+      "replayHistory": "Replay history",
+      "operationId": "Operation ID",
+      "operatorId": "Operator ID",
+      "noRetryHistory": "No manual retries have been recorded.",
+      "operator": "Operator #{{id}}",
+      "previousResult": "Previous result"
     },
     "filter": {
       "app": "App ID",
@@ -284,6 +370,7 @@
       "businessType": "Business type",
       "orderDescription": "Description",
       "channel": "Channel",
+      "noChannel": "Unassigned",
       "payMethod": "Pay method",
       "save": "Save",
       "saving": "Saving...",
@@ -822,6 +909,21 @@
       "reports": "Reports",
       "notifications": "Notifications"
     },
+    "reports": {
+      "title": "Payment report",
+      "scope": "Latest {{count}} of {{total}} orders by creation time. Paid amounts are grouped by currency before refunds.",
+      "totalOrders": "Total orders",
+      "paidAmount": "Paid amount",
+      "loadFailed": "Could not load orders for the report. Use Refresh to try again."
+    },
+    "notifications": {
+      "title": "Webhook notifications",
+      "description": "Filter merchant deliveries by status. Select a delivery number to see its details.",
+      "page": "Page {{page}} of {{pages}} · {{total}} deliveries",
+      "recoveryTitle": "Recovery alerts",
+      "noAlerts": "No active recovery alerts.",
+      "recoverySummary": "{{failed}} failed deliveries, {{expired}} expired leases, {{overdue}} overdue discrepancies, and {{manual}} close checks awaiting manual review."
+    },
     "overviewChart": {
       "title": "Overview",
       "description": "Paid CNY volume over the last 12 months."
@@ -894,6 +996,14 @@
       "systemDetail": "{{goroutines}} goroutines, {{memory}} memory.",
       "okWithLatency": "Connected, {{latency}} latency.",
       "degraded": "Service is degraded."
+    },
+    "recovery": {
+      "title": "Recovery metrics",
+      "failedWebhooks": "Failed webhooks",
+      "expiredLeases": "Expired leases",
+      "unassigned": "Unassigned account",
+      "accountDetail": "{{open}} open, {{overdue}} overdue discrepancies, {{manual}} manual close checks",
+      "unavailable": "Recovery metrics are temporarily unavailable."
     },
     "queue": {
       "channelAccounts": "{{enabled}} / {{total}} payment channels enabled",

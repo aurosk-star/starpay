@@ -2,10 +2,14 @@ package repository
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
 	"time"
 
 	"payment-gateway/ent"
 	"payment-gateway/ent/webhookdelivery"
+	"payment-gateway/ent/webhookdeliveryretry"
 	"payment-gateway/ent/webhookevent"
 )
 
@@ -79,6 +83,109 @@ type DeliveryAttemptInput struct {
 	LastResponseBody string
 	LastError        string
 	SucceededAt      *time.Time
+}
+
+var ErrDeliveryClaimed = errors.New("webhook delivery is already claimed")
+var ErrDeliveryNotRetryable = errors.New("webhook delivery is not retryable")
+
+type RetryDeliveryInput struct {
+	OperatorID int
+	Reason     string
+	Now        time.Time
+}
+
+func (r Repository) RetryDelivery(ctx context.Context, id int, input RetryDeliveryInput) (*ent.WebhookDelivery, error) {
+	tx, err := r.client.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rollback := func(cause error) (*ent.WebhookDelivery, error) {
+		_ = tx.Rollback()
+		return nil, cause
+	}
+	delivery, err := tx.WebhookDelivery.Get(ctx, id)
+	if err != nil {
+		return rollback(err)
+	}
+	if delivery.Status != "failed" {
+		return rollback(ErrDeliveryNotRetryable)
+	}
+	if _, err := tx.WebhookDeliveryRetry.Create().
+		SetWebhookDeliveryID(delivery.ID).
+		SetOperatorID(input.OperatorID).
+		SetReason(input.Reason).
+		SetPreviousResult(deliveryResultSnapshot(delivery)).
+		SetCreatedAt(input.Now).
+		Save(ctx); err != nil {
+		return rollback(err)
+	}
+	updated, err := tx.WebhookDelivery.Update().
+		Where(webhookdelivery.ID(id), webhookdelivery.Status("failed")).
+		SetStatus("pending").
+		SetAttemptCount(0).
+		SetNextAttemptAt(input.Now).
+		ClearLastAttemptAt().
+		ClearLastStatusCode().
+		ClearLastResponseBody().
+		ClearLastError().
+		ClearSucceededAt().
+		ClearClaimToken().
+		ClearClaimUntil().
+		Save(ctx)
+	if err != nil {
+		return rollback(err)
+	}
+	if updated == 0 {
+		return rollback(ErrDeliveryNotRetryable)
+	}
+	updatedDelivery, err := tx.WebhookDelivery.Get(ctx, id)
+	if err != nil {
+		return rollback(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return updatedDelivery.Unwrap(), nil
+}
+
+func (r Repository) ListDeliveryRetries(ctx context.Context, id int) ([]*ent.WebhookDeliveryRetry, error) {
+	return r.client.WebhookDeliveryRetry.Query().
+		Where(webhookdeliveryretry.WebhookDeliveryID(id)).
+		Order(ent.Asc(webhookdeliveryretry.FieldCreatedAt), ent.Asc(webhookdeliveryretry.FieldID)).
+		All(ctx)
+}
+
+func (r Repository) ClaimDelivery(ctx context.Context, id int, now time.Time, lease time.Duration) (*ent.WebhookDelivery, string, error) {
+	if lease <= 0 {
+		lease = 30 * time.Second
+	}
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return nil, "", err
+	}
+	token := hex.EncodeToString(raw[:])
+	until := now.Add(lease)
+	updated, err := r.client.WebhookDelivery.Update().
+		Where(
+			webhookdelivery.ID(id),
+			webhookdelivery.Status("pending"),
+			webhookdelivery.NextAttemptAtLTE(now),
+			webhookdelivery.Or(
+				webhookdelivery.ClaimUntilIsNil(),
+				webhookdelivery.ClaimUntilLTE(now),
+			),
+		).
+		SetClaimToken(token).
+		SetClaimUntil(until).
+		Save(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	if updated == 0 {
+		return nil, "", ErrDeliveryClaimed
+	}
+	delivery, err := r.FindDeliveryByID(ctx, id)
+	return delivery, token, err
 }
 
 func (r Repository) FindEventByTypeAndOrder(ctx context.Context, eventType string, gatewayOrderNo string) (*ent.WebhookEvent, error) {
@@ -220,14 +327,19 @@ func (r Repository) ListDueDeliveries(ctx context.Context, now time.Time, limitV
 		Where(
 			webhookdelivery.Status("pending"),
 			webhookdelivery.NextAttemptAtLTE(now),
+			webhookdelivery.Or(
+				webhookdelivery.ClaimUntilIsNil(),
+				webhookdelivery.ClaimUntilLT(now),
+			),
 		).
 		Order(ent.Asc(webhookdelivery.FieldNextAttemptAt)).
 		Limit(limitValue).
 		All(ctx)
 }
 
-func (r Repository) UpdateDeliveryAttempt(ctx context.Context, id int, input DeliveryAttemptInput) (*ent.WebhookDelivery, error) {
-	update := r.client.WebhookDelivery.UpdateOneID(id).
+func (r Repository) UpdateDeliveryAttempt(ctx context.Context, id int, claimToken string, input DeliveryAttemptInput) (*ent.WebhookDelivery, error) {
+	update := r.client.WebhookDelivery.Update().
+		Where(webhookdelivery.ID(id), webhookdelivery.ClaimToken(claimToken)).
 		SetStatus(input.Status).
 		SetAttemptCount(input.AttemptCount).
 		SetLastAttemptAt(input.LastAttemptAt)
@@ -256,24 +368,13 @@ func (r Repository) UpdateDeliveryAttempt(ctx context.Context, id int, input Del
 	} else {
 		update.ClearSucceededAt()
 	}
-	if _, err := update.Save(ctx); err != nil {
+	update.ClearClaimToken().ClearClaimUntil()
+	updated, err := update.Save(ctx)
+	if err != nil {
 		return nil, err
 	}
-	return r.FindDeliveryByID(ctx, id)
-}
-
-func (r Repository) ResetDeliveryForRetry(ctx context.Context, id int, nextAttemptAt time.Time) (*ent.WebhookDelivery, error) {
-	if _, err := r.client.WebhookDelivery.UpdateOneID(id).
-		SetStatus("pending").
-		SetAttemptCount(0).
-		SetNextAttemptAt(nextAttemptAt).
-		ClearLastAttemptAt().
-		ClearLastStatusCode().
-		ClearLastResponseBody().
-		ClearLastError().
-		ClearSucceededAt().
-		Save(ctx); err != nil {
-		return nil, err
+	if updated == 0 {
+		return nil, ErrDeliveryClaimed
 	}
 	return r.FindDeliveryByID(ctx, id)
 }

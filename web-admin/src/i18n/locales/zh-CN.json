@@ -22,6 +22,10 @@
     "all": "全部",
     "loading": "加载中...",
     "view": "查看",
+    "back": "返回",
+    "pickDate": "选择日期",
+    "pickMonth": "选择月份",
+    "pickYear": "选择年份",
     "retry": "重试",
     "admin": "管理员",
     "adminEmail": "admin@example.com",
@@ -114,6 +118,7 @@
     "webhooks": "Webhook",
     "refunds": "退款",
     "reconciliations": "支付补偿",
+    "reconciliationOverview": "补偿概览",
     "testPay": "测试支付",
     "subscriptions": "订阅",
     "groups": {
@@ -167,6 +172,59 @@
       "createdAt": "创建时间"
     }
   },
+  "discrepancies": {
+    "title": "支付差异",
+    "detail": "差异详情",
+    "kind": "差异类型",
+    "observedAt": "发现时间",
+    "tradeNo": "渠道交易号",
+    "localStatus": "本地订单状态",
+    "evidence": "渠道证据",
+    "empty": "暂无差异记录。",
+    "loadFailed": "加载差异记录失败。",
+    "saveFailed": "保存差异处置失败。",
+    "action": "处置操作",
+    "reason": "处置原因",
+    "merchantConfirmation": "已与商户确认处理结果",
+    "confirmNoFulfillment": "商户已确认该订单无需履约",
+    "webhook": "支付通知",
+    "billImport": "微信支付交易账单",
+    "billAccount": "渠道账户 ID",
+    "billDate": "账单日期",
+    "billFile": "CSV 账单",
+    "importBill": "导入并核对",
+    "billFailed": "导入交易账单失败。",
+    "billResult": "已核对 {{rows}} 行，发现 {{differences}} 条差异。",
+    "billFrom": "开始日期",
+    "billTo": "结束日期",
+    "billCoverage": "查询账单覆盖",
+    "billMissing": "缺少账单的日期为 {{dates}}",
+    "billComplete": "所选日期范围内的账单均已导入。",
+    "submit": "确认操作",
+    "status": {
+      "open": "待处理",
+      "processing": "处理中",
+      "resolved": "已结案"
+    },
+    "kinds": {
+      "closed_but_paid": "本地已关单，渠道已扣款",
+      "bill_order_missing": "缺少本地订单",
+      "bill_refund_missing": "缺少本地退款",
+      "bill_refund_mismatch": "退款记录不一致",
+      "bill_refund_unconfirmed": "账单未确认退款成功",
+      "bill_account_mismatch": "渠道账户不一致",
+      "bill_amount_mismatch": "金额或币种不一致",
+      "bill_payment_status_mismatch": "支付状态不一致",
+      "bill_trade_mismatch": "交易号不一致"
+    },
+    "actions": {
+      "review": "记录复核",
+      "claim_refund": "认领退款处置",
+      "resolve_refund": "核验退款并结案",
+      "confirm_fulfillment": "确认履约并纠正支付",
+      "resolve_fulfillment": "核验通知并结案"
+    }
+  },
   "reconciliations": {
     "title": "支付补偿",
     "description": "查看渠道查单记录并人工恢复未确认支付。",
@@ -196,6 +254,13 @@
       "attempts": "尝试次数",
       "providerStatus": "渠道状态",
       "nextAttempt": "下次尝试"
+    },
+    "closeChecks": {
+      "title": "关单核验任务",
+      "loadFailed": "加载关单核验任务失败。",
+      "fields": { "status": "状态", "channel": "通道", "order": "网关订单号" },
+      "table": { "order": "订单", "channel": "通道", "source": "来源", "status": "状态", "attempts": "尝试次数", "lastResult": "最近结果", "updatedAt": "更新时间" },
+      "sources": { "admin": "管理员", "merchant": "商户", "historical": "历史任务", "system": "系统" }
     }
   },
   "webhooks": {
@@ -203,6 +268,19 @@
     "description": "查看业务应用投递记录、失败原因和重试状态。",
     "loadFailed": "加载 webhook 数据失败。",
     "retryFailed": "重试 webhook 失败。",
+    "replay": "重放已成功投递",
+    "replayReasonDescription": "将同一事件再次发送到原投递地址。原成功凭证与本次重放结果分别留档。",
+    "replayFailed": "重放未收到成功响应，请查看重放记录。",
+    "replaySucceeded": "接收方已确认本次重放。",
+    "replayPending": "重放结果待确认，请先查阅记录再发起新的重放。",
+    "replayStatus": {
+      "processing": "待确认",
+      "unknown": "结果未记录",
+      "failed": "失败",
+      "succeeded": "已确认"
+    },
+    "retryReasonDescription": "重试原因和重试前的投递结果会被记录。",
+    "retryReasonPlaceholder": "重试原因",
     "filters": "筛选条件",
     "view": "查看",
     "retry": "重试",
@@ -216,6 +294,7 @@
       "note": "说明",
       "requestNote": "下面展示用于联调的关键字段。完整原始数据保留在右侧。",
       "deliveryNo": "投递号",
+      "eventId": "事件 ID",
       "status": "状态",
       "eventType": "事件类型",
       "app": "应用 ID",
@@ -228,7 +307,14 @@
       "succeededAt": "成功时间",
       "createdAt": "创建时间",
       "lastError": "最后错误",
-      "lastResponseBody": "最后响应内容"
+      "lastResponseBody": "最后响应内容",
+      "retryHistory": "重试记录",
+      "replayHistory": "重放记录",
+      "operationId": "操作 ID",
+      "operatorId": "操作人 ID",
+      "noRetryHistory": "暂无人工重试记录。",
+      "operator": "操作人 #{{id}}",
+      "previousResult": "重试前结果"
     },
     "filter": {
       "app": "应用 ID",
@@ -682,6 +768,7 @@
       "businessType": "业务类型",
       "orderDescription": "订单描述",
       "channel": "支付通道",
+      "noChannel": "未指定通道",
       "payMethod": "支付方式",
       "save": "保存",
       "saving": "保存中...",
@@ -887,6 +974,21 @@
       "reports": "报表",
       "notifications": "通知"
     },
+    "reports": {
+      "title": "支付报表",
+      "scope": "按创建时间统计最近 {{count}} 笔订单，共 {{total}} 笔。已支付金额按币种汇总，未扣减退款。",
+      "totalOrders": "订单总数",
+      "paidAmount": "已支付金额",
+      "loadFailed": "无法加载报表订单，请点击刷新重试。"
+    },
+    "notifications": {
+      "title": "Webhook 通知",
+      "description": "按状态筛选商户通知，点击投递号查看详情。",
+      "page": "第 {{page}} / {{pages}} 页，共 {{total}} 条投递",
+      "recoveryTitle": "恢复告警",
+      "noAlerts": "当前没有恢复告警。",
+      "recoverySummary": "{{failed}} 条投递失败、{{expired}} 条租约过期、{{overdue}} 条支付差异逾期、{{manual}} 个关单核验任务待人工处理。"
+    },
     "overviewChart": {
       "title": "总览",
       "description": "过去 12 个月的 CNY 已支付金额。"
@@ -959,6 +1061,14 @@
       "systemDetail": "{{goroutines}} 个 Goroutine，内存 {{memory}}。",
       "okWithLatency": "连接正常，延迟 {{latency}}。",
       "degraded": "服务状态异常。"
+    },
+    "recovery": {
+      "title": "恢复指标",
+      "failedWebhooks": "失败 Webhook",
+      "expiredLeases": "已过期租约",
+      "unassigned": "未分配通道账户",
+      "accountDetail": "{{open}} 个未结差异，{{overdue}} 个逾期差异，{{manual}} 个待人工关单核验",
+      "unavailable": "恢复指标暂时不可用。"
     },
     "queue": {
       "channelAccounts": "已启用 {{enabled}} / {{total}} 个支付通道",

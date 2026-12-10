@@ -17,10 +17,16 @@ var ErrAmountUnavailable = errors.New("refund amount exceeds available paid amou
 var ErrOrderNotPaid = errors.New("payment order is not paid")
 var ErrOrderUnbound = errors.New("payment order has no refundable provider transaction")
 var ErrCurrencyMismatch = errors.New("refund currency does not match payment order")
+var ErrRefundStateChanged = errors.New("refund status changed before provider result was applied")
 
 type Repository struct {
 	client  *ent.Client
 	dialect string
+}
+
+func (r Repository) WithClient(client *ent.Client) Repository {
+	r.client = client
+	return r
 }
 
 func New(client *ent.Client, dialect string) Repository {
@@ -31,6 +37,7 @@ type CreateInput struct {
 	RefundNo, AppID, GatewayOrderNo, MerchantRefundNo, Currency, Reason string
 	Amount                                                              int64
 	Metadata                                                            map[string]any
+	Now                                                                 time.Time
 }
 
 func (r Repository) FindByMerchant(ctx context.Context, appID, merchantRefundNo string) (*ent.Refund, error) {
@@ -96,24 +103,24 @@ func (r Repository) ListDue(ctx context.Context, now time.Time, limit int) ([]*e
 }
 
 func (r Repository) ResetForRetry(ctx context.Context, id int, now time.Time) (*ent.Refund, error) {
-	if _, err := r.client.Refund.UpdateOneID(id).SetStatus("pending").SetAttemptCount(0).SetNextAttemptAt(now).ClearLastAttemptAt().ClearLastError().ClearFailureReason().ClearFailedAt().Save(ctx); err != nil {
+	updated, err := r.client.Refund.Update().Where(
+		refund.ID(id), refund.Status("pending"), refund.NextAttemptAtIsNil(),
+	).SetNextAttemptAt(now).Save(ctx)
+	if err != nil {
 		return nil, err
+	}
+	if updated == 0 {
+		return nil, ErrRefundStateChanged
 	}
 	return r.FindByID(ctx, id)
 }
 
-func (r Repository) SetRetry(ctx context.Context, id, attempts int, next time.Time, lastError string, now time.Time) (*ent.Refund, error) {
-	if _, err := r.client.Refund.UpdateOneID(id).SetStatus("pending").SetAttemptCount(attempts).SetNextAttemptAt(next).SetLastAttemptAt(now).SetLastError(lastError).Save(ctx); err != nil {
-		return nil, err
-	}
-	return r.FindByID(ctx, id)
-}
-
-func (r Repository) StopAutomaticRetry(ctx context.Context, id, attempts int, lastError string, now time.Time) (*ent.Refund, error) {
-	if _, err := r.client.Refund.UpdateOneID(id).SetStatus("pending").SetAttemptCount(attempts).ClearNextAttemptAt().SetLastAttemptAt(now).SetLastError(lastError).Save(ctx); err != nil {
-		return nil, err
-	}
-	return r.FindByID(ctx, id)
+func (r Repository) ClaimAttempt(ctx context.Context, item *ent.Refund, now time.Time) (bool, error) {
+	count, err := r.client.Refund.Update().Where(
+		refund.ID(item.ID), refund.Status("pending"), refund.AttemptCount(item.AttemptCount),
+		refund.NextAttemptAtLTE(now),
+	).AddAttemptCount(1).SetLastAttemptAt(now).SetNextAttemptAt(now.Add(2 * time.Minute)).Save(ctx)
+	return count == 1, err
 }
 
 func (r Repository) Reserve(ctx context.Context, input CreateInput) (*ent.Refund, *ent.PaymentOrder, error) {
@@ -157,7 +164,7 @@ func (r Repository) Reserve(ctx context.Context, input CreateInput) (*ent.Refund
 		SetChannelAccountID(order.ChannelAccountID).SetProviderOrderNo(order.ProviderOrderNo).
 		SetChannelTradeNo(order.ChannelTradeNo).SetAmount(input.Amount).SetCurrency(input.Currency).
 		SetReason(input.Reason).SetStatus("pending").SetMetadata(input.Metadata).
-		SetProviderSnapshot(map[string]any{}).SetNextAttemptAt(time.Now()).Save(ctx)
+		SetProviderSnapshot(map[string]any{}).SetNextAttemptAt(input.Now).Save(ctx)
 	if err != nil {
 		return rollback(err)
 	}
@@ -175,15 +182,31 @@ type ProviderResultInput struct {
 	Currency                                          string
 	Snapshot                                          map[string]any
 	Now                                               time.Time
+	Attempt                                           int
+	NextAttemptAt                                     *time.Time
+}
+
+func (r Repository) SaveProviderRefundReference(ctx context.Context, id, attempt int, reference string) error {
+	count, err := r.client.Refund.Update().Where(refund.ID(id), refund.Status("pending"), refund.AttemptCount(attempt),
+		refund.Or(refund.ChannelRefundNoIsNil(), refund.ChannelRefundNoEQ(""), refund.ChannelRefundNoEQ(reference)),
+	).SetChannelRefundNo(reference).Save(ctx)
+	if err != nil {
+		return err
+	}
+	if count != 1 {
+		return ErrRefundStateChanged
+	}
+	return nil
 }
 
 func (r Repository) ApplyProviderResult(ctx context.Context, id int, input ProviderResultInput) (*ent.Refund, error) {
-	update := r.client.Refund.UpdateOneID(id).SetProviderSnapshot(input.Snapshot).SetLastAttemptAt(input.Now).SetAttemptCount(1)
+	update := r.client.Refund.Update().Where(refund.ID(id), refund.Status("pending"), refund.AttemptCount(input.Attempt)).
+		SetProviderSnapshot(input.Snapshot).SetLastAttemptAt(input.Now)
 	if input.ChannelRefundNo != "" {
 		update.SetChannelRefundNo(input.ChannelRefundNo)
 	}
 	if input.LastError != "" {
-		update.SetLastError(input.LastError).SetNextAttemptAt(input.Now.Add(2 * time.Minute))
+		update.SetLastError(input.LastError)
 	} else {
 		update.ClearLastError()
 	}
@@ -193,10 +216,19 @@ func (r Repository) ApplyProviderResult(ctx context.Context, id int, input Provi
 	case "failed":
 		update.SetStatus("failed").SetFailedAt(input.Now).SetFailureReason(input.FailureReason).ClearNextAttemptAt()
 	default:
-		update.SetStatus("pending").SetNextAttemptAt(input.Now.Add(2 * time.Minute))
+		update.SetStatus("pending")
+		if input.NextAttemptAt == nil {
+			update.ClearNextAttemptAt()
+		} else {
+			update.SetNextAttemptAt(*input.NextAttemptAt)
+		}
 	}
-	if _, err := update.Save(ctx); err != nil {
+	updated, err := update.Save(ctx)
+	if err != nil {
 		return nil, err
+	}
+	if updated == 0 {
+		return nil, ErrRefundStateChanged
 	}
 	return r.FindByID(ctx, id)
 }

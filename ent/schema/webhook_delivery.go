@@ -31,6 +31,8 @@ func (WebhookDelivery) Fields() []ent.Field {
 		field.String("last_response_body").Optional(),
 		field.String("last_error").Optional(),
 		field.Time("succeeded_at").Optional().Nillable(),
+		field.String("claim_token").Optional().Nillable(),
+		field.Time("claim_until").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
 	}

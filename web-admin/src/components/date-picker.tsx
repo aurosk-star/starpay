@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { format } from 'date-fns'
+import { enUS, zhCN } from 'date-fns/locale'
 import { Calendar as CalendarIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -9,41 +12,56 @@ import {
 } from '@/components/ui/popover'
 
 type DatePickerProps = {
+  id?: string
   selected: Date | undefined
   onSelect: (date: Date | undefined) => void
   placeholder?: string
 }
 
 export function DatePicker({
+  id,
   selected,
   onSelect,
-  placeholder = 'Pick a date',
+  placeholder,
 }: DatePickerProps) {
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const locale = i18n.resolvedLanguage === 'zh-CN' ? zhCN : enUS
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
+          type='button'
           variant='outline'
           data-empty={!selected}
-          className='w-60 justify-start text-start font-normal data-[empty=true]:text-muted-foreground'
+          className='w-full justify-start text-start font-normal data-[empty=true]:text-muted-foreground'
         >
-          {selected ? (
-            format(selected, 'MMM d, yyyy')
-          ) : (
-            <span>{placeholder}</span>
-          )}
-          <CalendarIcon className='ms-auto h-4 w-4 opacity-50' />
+          <span>{selected ? format(selected, 'PP', { locale }) : placeholder ?? t('common.pickDate')}</span>
+          <CalendarIcon data-icon='inline-end' className='ms-auto' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-auto p-0'>
+      <PopoverContent align='start' className='w-auto p-0' aria-labelledby={id}>
         <Calendar
           mode='single'
           captionLayout='dropdown'
+          locale={locale}
+          defaultMonth={selected}
+          autoFocus
           selected={selected}
-          onSelect={onSelect}
-          disabled={(date: Date) =>
-            date > new Date() || date < new Date('1900-01-01')
-          }
+          onSelect={(date) => {
+            onSelect(date)
+            setOpen(false)
+          }}
+          formatters={{
+            formatMonthDropdown: (date) =>
+              format(date, locale === zhCN ? 'LLLL' : 'LLL', { locale }),
+          }}
+          labels={{
+            labelMonthDropdown: () => t('common.pickMonth'),
+            labelYearDropdown: () => t('common.pickYear'),
+          }}
         />
       </PopoverContent>
     </Popover>

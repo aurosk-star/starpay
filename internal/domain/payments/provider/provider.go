@@ -2,10 +2,14 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"net/url"
+	"time"
 
 	"payment-gateway/ent"
 )
+
+var ErrRefundNotFound = errors.New("channel did not find the original refund")
 
 type StartPaymentRequest struct {
 	Order          *ent.PaymentOrder
@@ -43,6 +47,7 @@ type NotifyResult struct {
 	Amount         int64
 	Currency       string
 	FailureReason  string
+	ProviderPaidAt *time.Time
 	Raw            map[string]any
 }
 
@@ -93,6 +98,7 @@ type QueryPaymentResult struct {
 	Amount          int64
 	Currency        string
 	FailureReason   string
+	ProviderPaidAt  *time.Time
 	Raw             map[string]any
 }
 

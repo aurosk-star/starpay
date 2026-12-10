@@ -173,6 +173,26 @@ func (_u *PaymentReconciliationUpdate) ClearLastAttemptAt() *PaymentReconciliati
 	return _u
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_u *PaymentReconciliationUpdate) SetClaimToken(v string) *PaymentReconciliationUpdate {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *PaymentReconciliationUpdate) SetNillableClaimToken(v *string) *PaymentReconciliationUpdate {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *PaymentReconciliationUpdate) ClearClaimToken() *PaymentReconciliationUpdate {
+	_u.mutation.ClearClaimToken()
+	return _u
+}
+
 // SetActiveQueryRequestedAt sets the "active_query_requested_at" field.
 func (_u *PaymentReconciliationUpdate) SetActiveQueryRequestedAt(v time.Time) *PaymentReconciliationUpdate {
 	_u.mutation.SetActiveQueryRequestedAt(v)
@@ -359,6 +379,12 @@ func (_u *PaymentReconciliationUpdate) sqlSave(ctx context.Context) (_node int, 
 	}
 	if _u.mutation.LastAttemptAtCleared() {
 		_spec.ClearField(paymentreconciliation.FieldLastAttemptAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(paymentreconciliation.FieldClaimToken, field.TypeString, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(paymentreconciliation.FieldClaimToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.ActiveQueryRequestedAt(); ok {
 		_spec.SetField(paymentreconciliation.FieldActiveQueryRequestedAt, field.TypeTime, value)
@@ -555,6 +581,26 @@ func (_u *PaymentReconciliationUpdateOne) SetNillableLastAttemptAt(v *time.Time)
 // ClearLastAttemptAt clears the value of the "last_attempt_at" field.
 func (_u *PaymentReconciliationUpdateOne) ClearLastAttemptAt() *PaymentReconciliationUpdateOne {
 	_u.mutation.ClearLastAttemptAt()
+	return _u
+}
+
+// SetClaimToken sets the "claim_token" field.
+func (_u *PaymentReconciliationUpdateOne) SetClaimToken(v string) *PaymentReconciliationUpdateOne {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *PaymentReconciliationUpdateOne) SetNillableClaimToken(v *string) *PaymentReconciliationUpdateOne {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *PaymentReconciliationUpdateOne) ClearClaimToken() *PaymentReconciliationUpdateOne {
+	_u.mutation.ClearClaimToken()
 	return _u
 }
 
@@ -774,6 +820,12 @@ func (_u *PaymentReconciliationUpdateOne) sqlSave(ctx context.Context) (_node *P
 	}
 	if _u.mutation.LastAttemptAtCleared() {
 		_spec.ClearField(paymentreconciliation.FieldLastAttemptAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(paymentreconciliation.FieldClaimToken, field.TypeString, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(paymentreconciliation.FieldClaimToken, field.TypeString)
 	}
 	if value, ok := _u.mutation.ActiveQueryRequestedAt(); ok {
 		_spec.SetField(paymentreconciliation.FieldActiveQueryRequestedAt, field.TypeTime, value)

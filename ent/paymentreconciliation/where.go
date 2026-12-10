@@ -94,6 +94,11 @@ func LastAttemptAt(v time.Time) predicate.PaymentReconciliation {
 	return predicate.PaymentReconciliation(sql.FieldEQ(FieldLastAttemptAt, v))
 }
 
+// ClaimToken applies equality check predicate on the "claim_token" field. It's identical to ClaimTokenEQ.
+func ClaimToken(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldEQ(FieldClaimToken, v))
+}
+
 // ActiveQueryRequestedAt applies equality check predicate on the "active_query_requested_at" field. It's identical to ActiveQueryRequestedAtEQ.
 func ActiveQueryRequestedAt(v time.Time) predicate.PaymentReconciliation {
 	return predicate.PaymentReconciliation(sql.FieldEQ(FieldActiveQueryRequestedAt, v))
@@ -537,6 +542,81 @@ func LastAttemptAtIsNil() predicate.PaymentReconciliation {
 // LastAttemptAtNotNil applies the NotNil predicate on the "last_attempt_at" field.
 func LastAttemptAtNotNil() predicate.PaymentReconciliation {
 	return predicate.PaymentReconciliation(sql.FieldNotNull(FieldLastAttemptAt))
+}
+
+// ClaimTokenEQ applies the EQ predicate on the "claim_token" field.
+func ClaimTokenEQ(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldEQ(FieldClaimToken, v))
+}
+
+// ClaimTokenNEQ applies the NEQ predicate on the "claim_token" field.
+func ClaimTokenNEQ(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldNEQ(FieldClaimToken, v))
+}
+
+// ClaimTokenIn applies the In predicate on the "claim_token" field.
+func ClaimTokenIn(vs ...string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldIn(FieldClaimToken, vs...))
+}
+
+// ClaimTokenNotIn applies the NotIn predicate on the "claim_token" field.
+func ClaimTokenNotIn(vs ...string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldNotIn(FieldClaimToken, vs...))
+}
+
+// ClaimTokenGT applies the GT predicate on the "claim_token" field.
+func ClaimTokenGT(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldGT(FieldClaimToken, v))
+}
+
+// ClaimTokenGTE applies the GTE predicate on the "claim_token" field.
+func ClaimTokenGTE(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldGTE(FieldClaimToken, v))
+}
+
+// ClaimTokenLT applies the LT predicate on the "claim_token" field.
+func ClaimTokenLT(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldLT(FieldClaimToken, v))
+}
+
+// ClaimTokenLTE applies the LTE predicate on the "claim_token" field.
+func ClaimTokenLTE(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldLTE(FieldClaimToken, v))
+}
+
+// ClaimTokenContains applies the Contains predicate on the "claim_token" field.
+func ClaimTokenContains(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldContains(FieldClaimToken, v))
+}
+
+// ClaimTokenHasPrefix applies the HasPrefix predicate on the "claim_token" field.
+func ClaimTokenHasPrefix(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldHasPrefix(FieldClaimToken, v))
+}
+
+// ClaimTokenHasSuffix applies the HasSuffix predicate on the "claim_token" field.
+func ClaimTokenHasSuffix(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldHasSuffix(FieldClaimToken, v))
+}
+
+// ClaimTokenIsNil applies the IsNil predicate on the "claim_token" field.
+func ClaimTokenIsNil() predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldIsNull(FieldClaimToken))
+}
+
+// ClaimTokenNotNil applies the NotNil predicate on the "claim_token" field.
+func ClaimTokenNotNil() predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldNotNull(FieldClaimToken))
+}
+
+// ClaimTokenEqualFold applies the EqualFold predicate on the "claim_token" field.
+func ClaimTokenEqualFold(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldEqualFold(FieldClaimToken, v))
+}
+
+// ClaimTokenContainsFold applies the ContainsFold predicate on the "claim_token" field.
+func ClaimTokenContainsFold(v string) predicate.PaymentReconciliation {
+	return predicate.PaymentReconciliation(sql.FieldContainsFold(FieldClaimToken, v))
 }
 
 // ActiveQueryRequestedAtEQ applies the EQ predicate on the "active_query_requested_at" field.

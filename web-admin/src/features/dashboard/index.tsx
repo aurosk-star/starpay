@@ -48,6 +48,8 @@ import { APIError } from "@/lib/api";
 import { formatDateTime } from "@/lib/date";
 import { formatMinorAmount } from "@/lib/money";
 import { toast } from "sonner";
+import { NotificationsPanel } from "./notifications-panel";
+import { ReportsPanel } from "./reports-panel";
 
 type MonthPoint = { name: string; total: number };
 
@@ -61,28 +63,37 @@ export function Dashboard() {
   const [webhookTotal, setWebhookTotal] = useState(0);
   const [monitoring, setMonitoring] = useState<MonitoringOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ordersFailed, setOrdersFailed] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   const load = useCallback(async () => {
     if (!accessToken) return;
     setLoading(true);
     try {
       const [ordersResult, channelsResult, deliveriesResult, monitoringResult] =
-        await Promise.all([
+        await Promise.allSettled([
           listOrders(accessToken, { page: 1, page_size: 100 }),
           listChannelAccounts(accessToken),
           listWebhookDeliveries(accessToken, { page: 1, page_size: 100 }),
           getMonitoringOverview(accessToken),
         ]);
-      setOrders(ordersResult.items);
-      setOrderTotal(ordersResult.total);
-      setChannels(channelsResult.items);
-      setDeliveries(deliveriesResult.items);
-      setWebhookTotal(deliveriesResult.total);
-      setMonitoring(monitoringResult.monitoring);
-    } catch (error) {
-      toast.error(
-        error instanceof APIError ? error.message : t("home.loadFailed"),
-      );
+      setOrdersFailed(ordersResult.status === "rejected");
+      if (ordersResult.status === "fulfilled") {
+        setOrders(ordersResult.value.items);
+        setOrderTotal(ordersResult.value.total);
+      }
+      if (channelsResult.status === "fulfilled") setChannels(channelsResult.value.items);
+      if (deliveriesResult.status === "fulfilled") {
+        setDeliveries(deliveriesResult.value.items);
+        setWebhookTotal(deliveriesResult.value.total);
+      }
+      setMonitoring(monitoringResult.status === "fulfilled" ? monitoringResult.value.monitoring : null);
+      const failure = [ordersResult, channelsResult, deliveriesResult, monitoringResult]
+        .find((result) => result.status === "rejected");
+      if (failure) {
+        const error: unknown = failure.reason;
+        toast.error(error instanceof APIError ? error.message : t("home.loadFailed"));
+      }
     } finally {
       setLoading(false);
     }
@@ -129,7 +140,10 @@ export function Dashboard() {
             <>
               <Button
                 variant="outline"
-                onClick={() => void load()}
+                onClick={() => {
+                  setRefreshVersion((version) => version + 1);
+                  void load();
+                }}
                 disabled={loading}
               >
                 <RefreshCw
@@ -157,10 +171,10 @@ export function Dashboard() {
               <TabsTrigger value="analytics">
                 {t("home.tabs.analytics")}
               </TabsTrigger>
-              <TabsTrigger value="reports" disabled>
+              <TabsTrigger value="reports">
                 {t("home.tabs.reports")}
               </TabsTrigger>
-              <TabsTrigger value="notifications" disabled>
+              <TabsTrigger value="notifications">
                 {t("home.tabs.notifications")}
               </TabsTrigger>
             </TabsList>
@@ -297,6 +311,13 @@ export function Dashboard() {
                         : undefined
                     }
                   />
+                  {monitoring?.recovery && (
+                    <RecoverySummary
+                      recovery={monitoring.recovery}
+                      channels={channels}
+                      loading={loading}
+                    />
+                  )}
                 </CardContent>
               </Card>
 
@@ -398,10 +419,67 @@ export function Dashboard() {
               deliveries={deliveries}
             />
           </TabsContent>
+          <TabsContent value="reports">
+            <ReportsPanel orders={orders} total={orderTotal} loading={loading} hasError={ordersFailed} />
+          </TabsContent>
+          <TabsContent value="notifications" className="flex flex-col gap-4">
+            {accessToken && (
+              <NotificationsPanel
+                key={accessToken}
+                accessToken={accessToken}
+                monitoring={monitoring}
+                monitoringLoading={loading}
+                refreshVersion={refreshVersion}
+              />
+            )}
+          </TabsContent>
         </Tabs>
       </Main>
     </>
   );
+}
+
+function RecoverySummary({
+  recovery,
+  channels,
+  loading,
+}: {
+  recovery: NonNullable<MonitoringOverview["recovery"]>;
+  channels: ChannelAccount[];
+  loading: boolean;
+}) {
+  const { t } = useTranslation();
+  const accounts = recovery.accounts.map((account) => ({
+    ...account,
+    name: channels.find((channel) => channel.id === account.channel_account_id)?.name ??
+      (account.channel_account_id === null ? t("home.recovery.unassigned") : `#${account.channel_account_id}`),
+  }));
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3">
+      <p className="text-sm font-medium">{t("home.recovery.title")}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <RecoveryCount label={t("home.recovery.failedWebhooks")} value={recovery.failed_webhooks} loading={loading} />
+        <RecoveryCount label={t("home.recovery.expiredLeases")} value={recovery.expired_webhook_leases} loading={loading} />
+      </div>
+      {accounts.map((account) => (
+        <div key={account.channel_account_id ?? "unassigned"} className="flex flex-col gap-1 rounded-md border px-3 py-2">
+          <p className="truncate text-sm font-medium">{account.name}</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {t("home.recovery.accountDetail", {
+              open: account.open_discrepancies,
+              overdue: account.overdue_discrepancies,
+              manual: account.manual_close_checks,
+            })}
+          </p>
+        </div>
+      ))}
+      {recovery.error && <p className="text-xs text-destructive">{t("home.recovery.unavailable")}</p>}
+    </div>
+  );
+}
+
+function RecoveryCount({ label, value, loading }: { label: string; value: number; loading: boolean }) {
+  return <div className="flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-sm"><span>{label}</span><span className="font-mono">{loading ? "-" : value}</span></div>;
 }
 
 function MetricCard({

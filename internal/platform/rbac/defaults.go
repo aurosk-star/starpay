@@ -21,6 +21,11 @@ func LoadDefaultPolicies(enforcer *casbin.Enforcer) error {
 		{"operator", "/v1/admin/orders", "GET"},
 		{"operator", "/v1/admin/orders/*", "GET"},
 		{"operator", "/v1/admin/monitoring/overview", "GET"},
+		{"operator", "/v1/admin/payment-discrepancies", "GET"},
+		{"operator", "/v1/admin/payment-discrepancies/:id", "GET"},
+		{"operator", "/v1/admin/payment-close-checks", "GET"},
+		{"operator", "/v1/admin/payment-discrepancies", "GET"},
+		{"operator", "/v1/admin/payment-discrepancies/:id", "GET"},
 		{"viewer", "/v1/admin/auth/me", "GET"},
 		{"viewer", "/v1/admin/users", "GET"},
 		{"viewer", "/v1/admin/roles", "GET"},
@@ -31,6 +36,11 @@ func LoadDefaultPolicies(enforcer *casbin.Enforcer) error {
 		{"viewer", "/v1/admin/orders", "GET"},
 		{"viewer", "/v1/admin/orders/*", "GET"},
 		{"viewer", "/v1/admin/monitoring/overview", "GET"},
+		{"viewer", "/v1/admin/payment-discrepancies", "GET"},
+		{"viewer", "/v1/admin/payment-discrepancies/:id", "GET"},
+		{"viewer", "/v1/admin/payment-close-checks", "GET"},
+		{"viewer", "/v1/admin/payment-discrepancies", "GET"},
+		{"viewer", "/v1/admin/payment-discrepancies/:id", "GET"},
 	}
 	for _, policy := range policies {
 		if _, err := enforcer.AddPolicy(policy); err != nil {

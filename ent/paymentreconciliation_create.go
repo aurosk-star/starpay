@@ -100,6 +100,20 @@ func (_c *PaymentReconciliationCreate) SetNillableLastAttemptAt(v *time.Time) *P
 	return _c
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_c *PaymentReconciliationCreate) SetClaimToken(v string) *PaymentReconciliationCreate {
+	_c.mutation.SetClaimToken(v)
+	return _c
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_c *PaymentReconciliationCreate) SetNillableClaimToken(v *string) *PaymentReconciliationCreate {
+	if v != nil {
+		_c.SetClaimToken(*v)
+	}
+	return _c
+}
+
 // SetActiveQueryRequestedAt sets the "active_query_requested_at" field.
 func (_c *PaymentReconciliationCreate) SetActiveQueryRequestedAt(v time.Time) *PaymentReconciliationCreate {
 	_c.mutation.SetActiveQueryRequestedAt(v)
@@ -326,6 +340,10 @@ func (_c *PaymentReconciliationCreate) createSpec() (*PaymentReconciliation, *sq
 	if value, ok := _c.mutation.LastAttemptAt(); ok {
 		_spec.SetField(paymentreconciliation.FieldLastAttemptAt, field.TypeTime, value)
 		_node.LastAttemptAt = &value
+	}
+	if value, ok := _c.mutation.ClaimToken(); ok {
+		_spec.SetField(paymentreconciliation.FieldClaimToken, field.TypeString, value)
+		_node.ClaimToken = &value
 	}
 	if value, ok := _c.mutation.ActiveQueryRequestedAt(); ok {
 		_spec.SetField(paymentreconciliation.FieldActiveQueryRequestedAt, field.TypeTime, value)

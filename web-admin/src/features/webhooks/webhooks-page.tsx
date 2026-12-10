@@ -38,13 +38,14 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { APIError } from "@/lib/api";
 
-import { listWebhookDeliveries, retryWebhookDelivery } from "./api";
+import { listWebhookDeliveries } from "./api";
 import {
   formatWebhookEventType,
   normalizeWebhookEventTypeFilter,
   supportedWebhookEventTypes,
 } from "./event-types";
 import type { WebhookDelivery } from "./types";
+import { RetryDeliveryDialog } from "./retry-delivery-dialog";
 import { webhookStatusVariant } from "./utils";
 
 const WebhooksDataTable = createDataTable<WebhookDelivery>();
@@ -65,6 +66,9 @@ export function WebhooksPage() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(defaultFilters);
   const [appliedFilters, setAppliedFilters] = useState(defaultFilters);
+  const [retryDelivery, setRetryDelivery] = useState<WebhookDelivery | null>(
+    null,
+  );
 
   const columns = useMemo<DataTableColumn<WebhookDelivery>[]>(
     () => [
@@ -148,8 +152,8 @@ export function WebhooksPage() {
               {
                 label: t("webhooks.retry"),
                 icon: RotateCcw,
-                disabled: row.original.status === "succeeded",
-                onClick: () => retry(row.original),
+                disabled: row.original.status !== "failed",
+                onClick: () => setRetryDelivery(row.original),
               },
             ]}
           />
@@ -187,25 +191,6 @@ export function WebhooksPage() {
   useEffect(() => {
     void load();
   }, [accessToken, appliedFilters]);
-
-  async function retry(delivery: WebhookDelivery) {
-    if (!accessToken) return;
-    try {
-      const result = await retryWebhookDelivery(accessToken, delivery.id);
-      setItems((current) =>
-        current.map((item) =>
-          item.id === result.webhook_delivery.id
-            ? result.webhook_delivery
-            : item,
-        ),
-      );
-      toast.success(t("common.feedback.retried"));
-    } catch (err) {
-      toast.error(
-        err instanceof APIError ? err.message : t("webhooks.retryFailed"),
-      );
-    }
-  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -395,6 +380,14 @@ export function WebhooksPage() {
           </CardContent>
         </Card>
       </Main>
+      {accessToken && retryDelivery && (
+        <RetryDeliveryDialog
+          accessToken={accessToken}
+          delivery={retryDelivery}
+          onClose={() => setRetryDelivery(null)}
+          onRetried={() => void load()}
+        />
+      )}
     </>
   );
 }

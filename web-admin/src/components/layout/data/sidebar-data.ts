@@ -82,8 +82,17 @@ export function createSidebarData(t: TFunction): SidebarData {
           },
           {
             title: t("nav.reconciliations"),
-            url: "/reconciliations",
             icon: ClipboardCheck,
+            items: [
+              {
+                title: t("nav.reconciliationOverview"),
+                url: "/reconciliations",
+              },
+              {
+                title: t("discrepancies.title"),
+                url: "/reconciliations/discrepancies",
+              },
+            ],
           },
           {
             title: t("nav.testPay"),

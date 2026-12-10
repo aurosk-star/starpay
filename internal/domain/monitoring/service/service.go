@@ -12,6 +12,9 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"payment-gateway/ent"
+	"payment-gateway/ent/paymentclosecheck"
+	"payment-gateway/ent/paymentdiscrepancy"
+	"payment-gateway/ent/webhookdelivery"
 )
 
 const (
@@ -30,6 +33,22 @@ type Overview struct {
 	Redis    ComponentStatus `json:"redis"`
 	Queues   []QueueStatus   `json:"queues"`
 	Runtime  RuntimeStatus   `json:"runtime"`
+	Recovery *RecoveryStatus `json:"recovery,omitempty"`
+}
+
+type RecoveryStatus struct {
+	Accounts               []RecoveryAccountStatus `json:"accounts"`
+	FailedWebhooks         int                     `json:"failed_webhooks"`
+	OldestPendingWebhookAt *time.Time              `json:"oldest_pending_webhook_at,omitempty"`
+	ExpiredWebhookLeases   int                     `json:"expired_webhook_leases"`
+	Error                  string                  `json:"error,omitempty"`
+}
+
+type RecoveryAccountStatus struct {
+	ChannelAccountID     *int `json:"channel_account_id"`
+	OpenDiscrepancies    int  `json:"open_discrepancies"`
+	OverdueDiscrepancies int  `json:"overdue_discrepancies"`
+	ManualCloseChecks    int  `json:"manual_close_checks"`
 }
 
 type ComponentStatus struct {
@@ -127,7 +146,75 @@ func (s Service) Overview(ctx context.Context) Overview {
 		Redis:    s.checkRedis(ctx),
 		Queues:   s.checkQueues(ctx),
 		Runtime:  s.runtimeStatus(),
+		Recovery: s.recoveryStatus(ctx),
 	}
+}
+
+func (s Service) recoveryStatus(ctx context.Context) *RecoveryStatus {
+	if s.client == nil {
+		return nil
+	}
+	now := s.clock()
+	result := &RecoveryStatus{Accounts: []RecoveryAccountStatus{}}
+	var err error
+	result.FailedWebhooks, err = s.client.WebhookDelivery.Query().Where(webhookdelivery.Status("failed")).Count(ctx)
+	if err == nil {
+		result.ExpiredWebhookLeases, err = s.client.WebhookDelivery.Query().
+			Where(webhookdelivery.Status("pending"), webhookdelivery.ClaimUntilLTE(now)).Count(ctx)
+	}
+	if err == nil {
+		item, findErr := s.client.WebhookDelivery.Query().Where(webhookdelivery.Status("pending")).
+			Order(ent.Asc(webhookdelivery.FieldCreatedAt)).First(ctx)
+		if findErr == nil {
+			result.OldestPendingWebhookAt = &item.CreatedAt
+		} else if !ent.IsNotFound(findErr) {
+			err = findErr
+		}
+	}
+	var open, overdue, manual []struct {
+		ChannelAccountID *int `json:"channel_account_id"`
+		Count            int  `json:"count"`
+	}
+	if err == nil {
+		err = s.client.PaymentDiscrepancy.Query().Where(paymentdiscrepancy.StatusNEQ("resolved")).
+			GroupBy(paymentdiscrepancy.FieldChannelAccountID).Aggregate(ent.Count()).Scan(ctx, &open)
+	}
+	if err == nil {
+		err = s.client.PaymentDiscrepancy.Query().Where(paymentdiscrepancy.StatusNEQ("resolved"), paymentdiscrepancy.ObservedAtLT(now.Add(-24*time.Hour))).
+			GroupBy(paymentdiscrepancy.FieldChannelAccountID).Aggregate(ent.Count()).Scan(ctx, &overdue)
+	}
+	if err == nil {
+		err = s.client.PaymentCloseCheck.Query().Where(paymentclosecheck.Status("manual_required")).
+			GroupBy(paymentclosecheck.FieldChannelAccountID).Aggregate(ent.Count()).Scan(ctx, &manual)
+	}
+	if err != nil {
+		result.Error = "could not collect recovery statistics"
+		return result
+	}
+	indices := map[int]int{}
+	account := func(id *int) *RecoveryAccountStatus {
+		key := 0
+		if id != nil {
+			key = *id
+		}
+		index, found := indices[key]
+		if !found {
+			index = len(result.Accounts)
+			indices[key] = index
+			result.Accounts = append(result.Accounts, RecoveryAccountStatus{ChannelAccountID: id})
+		}
+		return &result.Accounts[index]
+	}
+	for _, item := range open {
+		account(item.ChannelAccountID).OpenDiscrepancies = item.Count
+	}
+	for _, item := range overdue {
+		account(item.ChannelAccountID).OverdueDiscrepancies = item.Count
+	}
+	for _, item := range manual {
+		account(item.ChannelAccountID).ManualCloseChecks = item.Count
+	}
+	return result
 }
 
 func (s Service) checkDatabase(ctx context.Context) ComponentStatus {

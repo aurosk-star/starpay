@@ -65,11 +65,16 @@ func main() {
 		OpenAPIRateLimitWindow:       cfg.RateLimit.OpenAPIWindow,
 	}))
 
+	var closeCheckEnqueuer ordersvc.CloseCheckEnqueuer
+	if cfg.Recovery.ClosedOrderChecks {
+		closeCheckEnqueuer = reconciliationsvc.NewRedisCloseCheckEnqueuer(redisClient)
+	}
 	orderService := ordersvc.New(db,
 		ordersvc.WithWebhookService(webhookService),
 		ordersvc.WithDefaultOrderTTL(cfg.Orders.DefaultTTL),
 		ordersvc.WithDefaultOrderTTLResolver(configService.OrderDefaultTTL),
 		ordersvc.WithExpirationEnqueuer(ordersvc.NewRedisExpirationEnqueuer(redisClient)),
+		ordersvc.WithCloseCheckEnqueuer(closeCheckEnqueuer),
 	)
 	paymentService := paymentsvc.New(
 		paymentsvc.WithChannelRepository(channelrepo.New(db)),
@@ -79,11 +84,18 @@ func main() {
 	)
 	reconciliationService := reconciliationsvc.New(db,
 		reconciliationsvc.WithPaymentGateway(paymentService),
+		reconciliationsvc.WithWebhookService(webhookService),
 		reconciliationsvc.WithOrderService(orderService),
 		reconciliationsvc.WithEnqueuer(reconciliationsvc.NewRedisEnqueuer(redisClient)),
+		reconciliationsvc.WithCloseCheckEnqueuer(reconciliationsvc.NewRedisCloseCheckEnqueuer(redisClient)),
+		reconciliationsvc.WithCloseQueryLimiter(reconciliationsvc.NewRedisCloseQueryLimiter(redisClient)),
 	)
 	reconciliationWorker := reconciliationsvc.NewWorker(reconciliationService, redisClient, cfg.App.Name+"-reconciliation")
+	if !cfg.Recovery.ClosedOrderChecks {
+		reconciliationWorker = reconciliationWorker.WithoutCloseChecks()
+	}
 	go reconciliationWorker.Run(ctx)
+	go reconciliationWorker.RunCloseChecks(ctx)
 	go reconciliationWorker.RunScanner(ctx, 30*time.Second, 100)
 	refundService := refundsvc.New(db,
 		refundsvc.WithDialect(cfg.Database.Driver),

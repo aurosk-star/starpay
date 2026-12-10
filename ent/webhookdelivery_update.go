@@ -329,6 +329,46 @@ func (_u *WebhookDeliveryUpdate) ClearSucceededAt() *WebhookDeliveryUpdate {
 	return _u
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_u *WebhookDeliveryUpdate) SetClaimToken(v string) *WebhookDeliveryUpdate {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *WebhookDeliveryUpdate) SetNillableClaimToken(v *string) *WebhookDeliveryUpdate {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *WebhookDeliveryUpdate) ClearClaimToken() *WebhookDeliveryUpdate {
+	_u.mutation.ClearClaimToken()
+	return _u
+}
+
+// SetClaimUntil sets the "claim_until" field.
+func (_u *WebhookDeliveryUpdate) SetClaimUntil(v time.Time) *WebhookDeliveryUpdate {
+	_u.mutation.SetClaimUntil(v)
+	return _u
+}
+
+// SetNillableClaimUntil sets the "claim_until" field if the given value is not nil.
+func (_u *WebhookDeliveryUpdate) SetNillableClaimUntil(v *time.Time) *WebhookDeliveryUpdate {
+	if v != nil {
+		_u.SetClaimUntil(*v)
+	}
+	return _u
+}
+
+// ClearClaimUntil clears the value of the "claim_until" field.
+func (_u *WebhookDeliveryUpdate) ClearClaimUntil() *WebhookDeliveryUpdate {
+	_u.mutation.ClearClaimUntil()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *WebhookDeliveryUpdate) SetUpdatedAt(v time.Time) *WebhookDeliveryUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -465,6 +505,18 @@ func (_u *WebhookDeliveryUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if _u.mutation.SucceededAtCleared() {
 		_spec.ClearField(webhookdelivery.FieldSucceededAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimToken, field.TypeString, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(webhookdelivery.FieldClaimToken, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClaimUntil(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimUntil, field.TypeTime, value)
+	}
+	if _u.mutation.ClaimUntilCleared() {
+		_spec.ClearField(webhookdelivery.FieldClaimUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(webhookdelivery.FieldUpdatedAt, field.TypeTime, value)
@@ -790,6 +842,46 @@ func (_u *WebhookDeliveryUpdateOne) ClearSucceededAt() *WebhookDeliveryUpdateOne
 	return _u
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_u *WebhookDeliveryUpdateOne) SetClaimToken(v string) *WebhookDeliveryUpdateOne {
+	_u.mutation.SetClaimToken(v)
+	return _u
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_u *WebhookDeliveryUpdateOne) SetNillableClaimToken(v *string) *WebhookDeliveryUpdateOne {
+	if v != nil {
+		_u.SetClaimToken(*v)
+	}
+	return _u
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (_u *WebhookDeliveryUpdateOne) ClearClaimToken() *WebhookDeliveryUpdateOne {
+	_u.mutation.ClearClaimToken()
+	return _u
+}
+
+// SetClaimUntil sets the "claim_until" field.
+func (_u *WebhookDeliveryUpdateOne) SetClaimUntil(v time.Time) *WebhookDeliveryUpdateOne {
+	_u.mutation.SetClaimUntil(v)
+	return _u
+}
+
+// SetNillableClaimUntil sets the "claim_until" field if the given value is not nil.
+func (_u *WebhookDeliveryUpdateOne) SetNillableClaimUntil(v *time.Time) *WebhookDeliveryUpdateOne {
+	if v != nil {
+		_u.SetClaimUntil(*v)
+	}
+	return _u
+}
+
+// ClearClaimUntil clears the value of the "claim_until" field.
+func (_u *WebhookDeliveryUpdateOne) ClearClaimUntil() *WebhookDeliveryUpdateOne {
+	_u.mutation.ClearClaimUntil()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *WebhookDeliveryUpdateOne) SetUpdatedAt(v time.Time) *WebhookDeliveryUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -956,6 +1048,18 @@ func (_u *WebhookDeliveryUpdateOne) sqlSave(ctx context.Context) (_node *Webhook
 	}
 	if _u.mutation.SucceededAtCleared() {
 		_spec.ClearField(webhookdelivery.FieldSucceededAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClaimToken(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimToken, field.TypeString, value)
+	}
+	if _u.mutation.ClaimTokenCleared() {
+		_spec.ClearField(webhookdelivery.FieldClaimToken, field.TypeString)
+	}
+	if value, ok := _u.mutation.ClaimUntil(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimUntil, field.TypeTime, value)
+	}
+	if _u.mutation.ClaimUntilCleared() {
+		_spec.ClearField(webhookdelivery.FieldClaimUntil, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(webhookdelivery.FieldUpdatedAt, field.TypeTime, value)

@@ -51,6 +51,10 @@ type WebhookDelivery struct {
 	LastError string `json:"last_error,omitempty"`
 	// SucceededAt holds the value of the "succeeded_at" field.
 	SucceededAt *time.Time `json:"succeeded_at,omitempty"`
+	// ClaimToken holds the value of the "claim_token" field.
+	ClaimToken *string `json:"claim_token,omitempty"`
+	// ClaimUntil holds the value of the "claim_until" field.
+	ClaimUntil *time.Time `json:"claim_until,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -65,9 +69,9 @@ func (*WebhookDelivery) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case webhookdelivery.FieldID, webhookdelivery.FieldEventID, webhookdelivery.FieldAttemptCount, webhookdelivery.FieldLastStatusCode:
 			values[i] = new(sql.NullInt64)
-		case webhookdelivery.FieldDeliveryNo, webhookdelivery.FieldAppID, webhookdelivery.FieldEventType, webhookdelivery.FieldResourceType, webhookdelivery.FieldResourceID, webhookdelivery.FieldGatewayOrderNo, webhookdelivery.FieldRefundNo, webhookdelivery.FieldTargetURL, webhookdelivery.FieldStatus, webhookdelivery.FieldLastResponseBody, webhookdelivery.FieldLastError:
+		case webhookdelivery.FieldDeliveryNo, webhookdelivery.FieldAppID, webhookdelivery.FieldEventType, webhookdelivery.FieldResourceType, webhookdelivery.FieldResourceID, webhookdelivery.FieldGatewayOrderNo, webhookdelivery.FieldRefundNo, webhookdelivery.FieldTargetURL, webhookdelivery.FieldStatus, webhookdelivery.FieldLastResponseBody, webhookdelivery.FieldLastError, webhookdelivery.FieldClaimToken:
 			values[i] = new(sql.NullString)
-		case webhookdelivery.FieldNextAttemptAt, webhookdelivery.FieldLastAttemptAt, webhookdelivery.FieldSucceededAt, webhookdelivery.FieldCreatedAt, webhookdelivery.FieldUpdatedAt:
+		case webhookdelivery.FieldNextAttemptAt, webhookdelivery.FieldLastAttemptAt, webhookdelivery.FieldSucceededAt, webhookdelivery.FieldClaimUntil, webhookdelivery.FieldCreatedAt, webhookdelivery.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -195,6 +199,20 @@ func (_m *WebhookDelivery) assignValues(columns []string, values []any) error {
 				_m.SucceededAt = new(time.Time)
 				*_m.SucceededAt = value.Time
 			}
+		case webhookdelivery.FieldClaimToken:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field claim_token", values[i])
+			} else if value.Valid {
+				_m.ClaimToken = new(string)
+				*_m.ClaimToken = value.String
+			}
+		case webhookdelivery.FieldClaimUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field claim_until", values[i])
+			} else if value.Valid {
+				_m.ClaimUntil = new(time.Time)
+				*_m.ClaimUntil = value.Time
+			}
 		case webhookdelivery.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -297,6 +315,16 @@ func (_m *WebhookDelivery) String() string {
 	builder.WriteString(", ")
 	if v := _m.SucceededAt; v != nil {
 		builder.WriteString("succeeded_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ClaimToken; v != nil {
+		builder.WriteString("claim_token=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ClaimUntil; v != nil {
+		builder.WriteString("claim_until=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
