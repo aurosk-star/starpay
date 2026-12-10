@@ -10,9 +10,13 @@ import (
 	"payment-gateway/ent/casbinrule"
 	"payment-gateway/ent/channelaccount"
 	"payment-gateway/ent/gatewayconfig"
+	"payment-gateway/ent/paymentclosecheck"
+	"payment-gateway/ent/paymentdiscrepancy"
+	"payment-gateway/ent/paymentdiscrepancyaction"
 	"payment-gateway/ent/paymentorder"
 	"payment-gateway/ent/paymentreconciliation"
 	"payment-gateway/ent/predicate"
+	"payment-gateway/ent/reconciliationbillimport"
 	"payment-gateway/ent/refreshtoken"
 	"payment-gateway/ent/refund"
 	"payment-gateway/ent/role"
@@ -20,6 +24,8 @@ import (
 	"payment-gateway/ent/routingtarget"
 	"payment-gateway/ent/user"
 	"payment-gateway/ent/webhookdelivery"
+	"payment-gateway/ent/webhookdeliveryreplay"
+	"payment-gateway/ent/webhookdeliveryretry"
 	"payment-gateway/ent/webhookevent"
 	"sync"
 	"time"
@@ -37,20 +43,26 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeApp                   = "App"
-	TypeCasbinRule            = "CasbinRule"
-	TypeChannelAccount        = "ChannelAccount"
-	TypeGatewayConfig         = "GatewayConfig"
-	TypePaymentOrder          = "PaymentOrder"
-	TypePaymentReconciliation = "PaymentReconciliation"
-	TypeRefreshToken          = "RefreshToken"
-	TypeRefund                = "Refund"
-	TypeRole                  = "Role"
-	TypeRoutingRule           = "RoutingRule"
-	TypeRoutingTarget         = "RoutingTarget"
-	TypeUser                  = "User"
-	TypeWebhookDelivery       = "WebhookDelivery"
-	TypeWebhookEvent          = "WebhookEvent"
+	TypeApp                      = "App"
+	TypeCasbinRule               = "CasbinRule"
+	TypeChannelAccount           = "ChannelAccount"
+	TypeGatewayConfig            = "GatewayConfig"
+	TypePaymentCloseCheck        = "PaymentCloseCheck"
+	TypePaymentDiscrepancy       = "PaymentDiscrepancy"
+	TypePaymentDiscrepancyAction = "PaymentDiscrepancyAction"
+	TypePaymentOrder             = "PaymentOrder"
+	TypePaymentReconciliation    = "PaymentReconciliation"
+	TypeReconciliationBillImport = "ReconciliationBillImport"
+	TypeRefreshToken             = "RefreshToken"
+	TypeRefund                   = "Refund"
+	TypeRole                     = "Role"
+	TypeRoutingRule              = "RoutingRule"
+	TypeRoutingTarget            = "RoutingTarget"
+	TypeUser                     = "User"
+	TypeWebhookDelivery          = "WebhookDelivery"
+	TypeWebhookDeliveryReplay    = "WebhookDeliveryReplay"
+	TypeWebhookDeliveryRetry     = "WebhookDeliveryRetry"
+	TypeWebhookEvent             = "WebhookEvent"
 )
 
 // AppMutation represents an operation that mutates the App nodes in the graph.
@@ -3813,6 +3825,4466 @@ func (m *GatewayConfigMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown GatewayConfig edge %s", name)
 }
 
+// PaymentCloseCheckMutation represents an operation that mutates the PaymentCloseCheck nodes in the graph.
+type PaymentCloseCheckMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *int
+	payment_order_id      *int
+	addpayment_order_id   *int
+	gateway_order_no      *string
+	channel               *string
+	channel_account_id    *int
+	addchannel_account_id *int
+	close_source          *string
+	status                *string
+	attempt_count         *int
+	addattempt_count      *int
+	next_attempt_at       *time.Time
+	last_attempt_at       *time.Time
+	last_provider_status  *string
+	last_error            *string
+	provider_snapshot     *map[string]interface{}
+	resolved_at           *time.Time
+	created_at            *time.Time
+	updated_at            *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*PaymentCloseCheck, error)
+	predicates            []predicate.PaymentCloseCheck
+}
+
+var _ ent.Mutation = (*PaymentCloseCheckMutation)(nil)
+
+// paymentclosecheckOption allows management of the mutation configuration using functional options.
+type paymentclosecheckOption func(*PaymentCloseCheckMutation)
+
+// newPaymentCloseCheckMutation creates new mutation for the PaymentCloseCheck entity.
+func newPaymentCloseCheckMutation(c config, op Op, opts ...paymentclosecheckOption) *PaymentCloseCheckMutation {
+	m := &PaymentCloseCheckMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePaymentCloseCheck,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPaymentCloseCheckID sets the ID field of the mutation.
+func withPaymentCloseCheckID(id int) paymentclosecheckOption {
+	return func(m *PaymentCloseCheckMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PaymentCloseCheck
+		)
+		m.oldValue = func(ctx context.Context) (*PaymentCloseCheck, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PaymentCloseCheck.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPaymentCloseCheck sets the old PaymentCloseCheck of the mutation.
+func withPaymentCloseCheck(node *PaymentCloseCheck) paymentclosecheckOption {
+	return func(m *PaymentCloseCheckMutation) {
+		m.oldValue = func(context.Context) (*PaymentCloseCheck, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PaymentCloseCheckMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PaymentCloseCheckMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PaymentCloseCheckMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PaymentCloseCheckMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PaymentCloseCheck.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPaymentOrderID sets the "payment_order_id" field.
+func (m *PaymentCloseCheckMutation) SetPaymentOrderID(i int) {
+	m.payment_order_id = &i
+	m.addpayment_order_id = nil
+}
+
+// PaymentOrderID returns the value of the "payment_order_id" field in the mutation.
+func (m *PaymentCloseCheckMutation) PaymentOrderID() (r int, exists bool) {
+	v := m.payment_order_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentOrderID returns the old "payment_order_id" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldPaymentOrderID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentOrderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentOrderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentOrderID: %w", err)
+	}
+	return oldValue.PaymentOrderID, nil
+}
+
+// AddPaymentOrderID adds i to the "payment_order_id" field.
+func (m *PaymentCloseCheckMutation) AddPaymentOrderID(i int) {
+	if m.addpayment_order_id != nil {
+		*m.addpayment_order_id += i
+	} else {
+		m.addpayment_order_id = &i
+	}
+}
+
+// AddedPaymentOrderID returns the value that was added to the "payment_order_id" field in this mutation.
+func (m *PaymentCloseCheckMutation) AddedPaymentOrderID() (r int, exists bool) {
+	v := m.addpayment_order_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPaymentOrderID resets all changes to the "payment_order_id" field.
+func (m *PaymentCloseCheckMutation) ResetPaymentOrderID() {
+	m.payment_order_id = nil
+	m.addpayment_order_id = nil
+}
+
+// SetGatewayOrderNo sets the "gateway_order_no" field.
+func (m *PaymentCloseCheckMutation) SetGatewayOrderNo(s string) {
+	m.gateway_order_no = &s
+}
+
+// GatewayOrderNo returns the value of the "gateway_order_no" field in the mutation.
+func (m *PaymentCloseCheckMutation) GatewayOrderNo() (r string, exists bool) {
+	v := m.gateway_order_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGatewayOrderNo returns the old "gateway_order_no" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldGatewayOrderNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGatewayOrderNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGatewayOrderNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGatewayOrderNo: %w", err)
+	}
+	return oldValue.GatewayOrderNo, nil
+}
+
+// ResetGatewayOrderNo resets all changes to the "gateway_order_no" field.
+func (m *PaymentCloseCheckMutation) ResetGatewayOrderNo() {
+	m.gateway_order_no = nil
+}
+
+// SetChannel sets the "channel" field.
+func (m *PaymentCloseCheckMutation) SetChannel(s string) {
+	m.channel = &s
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *PaymentCloseCheckMutation) Channel() (r string, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldChannel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ClearChannel clears the value of the "channel" field.
+func (m *PaymentCloseCheckMutation) ClearChannel() {
+	m.channel = nil
+	m.clearedFields[paymentclosecheck.FieldChannel] = struct{}{}
+}
+
+// ChannelCleared returns if the "channel" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) ChannelCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldChannel]
+	return ok
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *PaymentCloseCheckMutation) ResetChannel() {
+	m.channel = nil
+	delete(m.clearedFields, paymentclosecheck.FieldChannel)
+}
+
+// SetChannelAccountID sets the "channel_account_id" field.
+func (m *PaymentCloseCheckMutation) SetChannelAccountID(i int) {
+	m.channel_account_id = &i
+	m.addchannel_account_id = nil
+}
+
+// ChannelAccountID returns the value of the "channel_account_id" field in the mutation.
+func (m *PaymentCloseCheckMutation) ChannelAccountID() (r int, exists bool) {
+	v := m.channel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelAccountID returns the old "channel_account_id" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldChannelAccountID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelAccountID: %w", err)
+	}
+	return oldValue.ChannelAccountID, nil
+}
+
+// AddChannelAccountID adds i to the "channel_account_id" field.
+func (m *PaymentCloseCheckMutation) AddChannelAccountID(i int) {
+	if m.addchannel_account_id != nil {
+		*m.addchannel_account_id += i
+	} else {
+		m.addchannel_account_id = &i
+	}
+}
+
+// AddedChannelAccountID returns the value that was added to the "channel_account_id" field in this mutation.
+func (m *PaymentCloseCheckMutation) AddedChannelAccountID() (r int, exists bool) {
+	v := m.addchannel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearChannelAccountID clears the value of the "channel_account_id" field.
+func (m *PaymentCloseCheckMutation) ClearChannelAccountID() {
+	m.channel_account_id = nil
+	m.addchannel_account_id = nil
+	m.clearedFields[paymentclosecheck.FieldChannelAccountID] = struct{}{}
+}
+
+// ChannelAccountIDCleared returns if the "channel_account_id" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) ChannelAccountIDCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldChannelAccountID]
+	return ok
+}
+
+// ResetChannelAccountID resets all changes to the "channel_account_id" field.
+func (m *PaymentCloseCheckMutation) ResetChannelAccountID() {
+	m.channel_account_id = nil
+	m.addchannel_account_id = nil
+	delete(m.clearedFields, paymentclosecheck.FieldChannelAccountID)
+}
+
+// SetCloseSource sets the "close_source" field.
+func (m *PaymentCloseCheckMutation) SetCloseSource(s string) {
+	m.close_source = &s
+}
+
+// CloseSource returns the value of the "close_source" field in the mutation.
+func (m *PaymentCloseCheckMutation) CloseSource() (r string, exists bool) {
+	v := m.close_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCloseSource returns the old "close_source" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldCloseSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCloseSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCloseSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCloseSource: %w", err)
+	}
+	return oldValue.CloseSource, nil
+}
+
+// ResetCloseSource resets all changes to the "close_source" field.
+func (m *PaymentCloseCheckMutation) ResetCloseSource() {
+	m.close_source = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *PaymentCloseCheckMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *PaymentCloseCheckMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *PaymentCloseCheckMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetAttemptCount sets the "attempt_count" field.
+func (m *PaymentCloseCheckMutation) SetAttemptCount(i int) {
+	m.attempt_count = &i
+	m.addattempt_count = nil
+}
+
+// AttemptCount returns the value of the "attempt_count" field in the mutation.
+func (m *PaymentCloseCheckMutation) AttemptCount() (r int, exists bool) {
+	v := m.attempt_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptCount returns the old "attempt_count" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldAttemptCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptCount: %w", err)
+	}
+	return oldValue.AttemptCount, nil
+}
+
+// AddAttemptCount adds i to the "attempt_count" field.
+func (m *PaymentCloseCheckMutation) AddAttemptCount(i int) {
+	if m.addattempt_count != nil {
+		*m.addattempt_count += i
+	} else {
+		m.addattempt_count = &i
+	}
+}
+
+// AddedAttemptCount returns the value that was added to the "attempt_count" field in this mutation.
+func (m *PaymentCloseCheckMutation) AddedAttemptCount() (r int, exists bool) {
+	v := m.addattempt_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAttemptCount resets all changes to the "attempt_count" field.
+func (m *PaymentCloseCheckMutation) ResetAttemptCount() {
+	m.attempt_count = nil
+	m.addattempt_count = nil
+}
+
+// SetNextAttemptAt sets the "next_attempt_at" field.
+func (m *PaymentCloseCheckMutation) SetNextAttemptAt(t time.Time) {
+	m.next_attempt_at = &t
+}
+
+// NextAttemptAt returns the value of the "next_attempt_at" field in the mutation.
+func (m *PaymentCloseCheckMutation) NextAttemptAt() (r time.Time, exists bool) {
+	v := m.next_attempt_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNextAttemptAt returns the old "next_attempt_at" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldNextAttemptAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNextAttemptAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNextAttemptAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNextAttemptAt: %w", err)
+	}
+	return oldValue.NextAttemptAt, nil
+}
+
+// ClearNextAttemptAt clears the value of the "next_attempt_at" field.
+func (m *PaymentCloseCheckMutation) ClearNextAttemptAt() {
+	m.next_attempt_at = nil
+	m.clearedFields[paymentclosecheck.FieldNextAttemptAt] = struct{}{}
+}
+
+// NextAttemptAtCleared returns if the "next_attempt_at" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) NextAttemptAtCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldNextAttemptAt]
+	return ok
+}
+
+// ResetNextAttemptAt resets all changes to the "next_attempt_at" field.
+func (m *PaymentCloseCheckMutation) ResetNextAttemptAt() {
+	m.next_attempt_at = nil
+	delete(m.clearedFields, paymentclosecheck.FieldNextAttemptAt)
+}
+
+// SetLastAttemptAt sets the "last_attempt_at" field.
+func (m *PaymentCloseCheckMutation) SetLastAttemptAt(t time.Time) {
+	m.last_attempt_at = &t
+}
+
+// LastAttemptAt returns the value of the "last_attempt_at" field in the mutation.
+func (m *PaymentCloseCheckMutation) LastAttemptAt() (r time.Time, exists bool) {
+	v := m.last_attempt_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastAttemptAt returns the old "last_attempt_at" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldLastAttemptAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastAttemptAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastAttemptAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastAttemptAt: %w", err)
+	}
+	return oldValue.LastAttemptAt, nil
+}
+
+// ClearLastAttemptAt clears the value of the "last_attempt_at" field.
+func (m *PaymentCloseCheckMutation) ClearLastAttemptAt() {
+	m.last_attempt_at = nil
+	m.clearedFields[paymentclosecheck.FieldLastAttemptAt] = struct{}{}
+}
+
+// LastAttemptAtCleared returns if the "last_attempt_at" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) LastAttemptAtCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldLastAttemptAt]
+	return ok
+}
+
+// ResetLastAttemptAt resets all changes to the "last_attempt_at" field.
+func (m *PaymentCloseCheckMutation) ResetLastAttemptAt() {
+	m.last_attempt_at = nil
+	delete(m.clearedFields, paymentclosecheck.FieldLastAttemptAt)
+}
+
+// SetLastProviderStatus sets the "last_provider_status" field.
+func (m *PaymentCloseCheckMutation) SetLastProviderStatus(s string) {
+	m.last_provider_status = &s
+}
+
+// LastProviderStatus returns the value of the "last_provider_status" field in the mutation.
+func (m *PaymentCloseCheckMutation) LastProviderStatus() (r string, exists bool) {
+	v := m.last_provider_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastProviderStatus returns the old "last_provider_status" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldLastProviderStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastProviderStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastProviderStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastProviderStatus: %w", err)
+	}
+	return oldValue.LastProviderStatus, nil
+}
+
+// ClearLastProviderStatus clears the value of the "last_provider_status" field.
+func (m *PaymentCloseCheckMutation) ClearLastProviderStatus() {
+	m.last_provider_status = nil
+	m.clearedFields[paymentclosecheck.FieldLastProviderStatus] = struct{}{}
+}
+
+// LastProviderStatusCleared returns if the "last_provider_status" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) LastProviderStatusCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldLastProviderStatus]
+	return ok
+}
+
+// ResetLastProviderStatus resets all changes to the "last_provider_status" field.
+func (m *PaymentCloseCheckMutation) ResetLastProviderStatus() {
+	m.last_provider_status = nil
+	delete(m.clearedFields, paymentclosecheck.FieldLastProviderStatus)
+}
+
+// SetLastError sets the "last_error" field.
+func (m *PaymentCloseCheckMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *PaymentCloseCheckMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ClearLastError clears the value of the "last_error" field.
+func (m *PaymentCloseCheckMutation) ClearLastError() {
+	m.last_error = nil
+	m.clearedFields[paymentclosecheck.FieldLastError] = struct{}{}
+}
+
+// LastErrorCleared returns if the "last_error" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) LastErrorCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldLastError]
+	return ok
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *PaymentCloseCheckMutation) ResetLastError() {
+	m.last_error = nil
+	delete(m.clearedFields, paymentclosecheck.FieldLastError)
+}
+
+// SetProviderSnapshot sets the "provider_snapshot" field.
+func (m *PaymentCloseCheckMutation) SetProviderSnapshot(value map[string]interface{}) {
+	m.provider_snapshot = &value
+}
+
+// ProviderSnapshot returns the value of the "provider_snapshot" field in the mutation.
+func (m *PaymentCloseCheckMutation) ProviderSnapshot() (r map[string]interface{}, exists bool) {
+	v := m.provider_snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderSnapshot returns the old "provider_snapshot" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldProviderSnapshot(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderSnapshot: %w", err)
+	}
+	return oldValue.ProviderSnapshot, nil
+}
+
+// ClearProviderSnapshot clears the value of the "provider_snapshot" field.
+func (m *PaymentCloseCheckMutation) ClearProviderSnapshot() {
+	m.provider_snapshot = nil
+	m.clearedFields[paymentclosecheck.FieldProviderSnapshot] = struct{}{}
+}
+
+// ProviderSnapshotCleared returns if the "provider_snapshot" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) ProviderSnapshotCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldProviderSnapshot]
+	return ok
+}
+
+// ResetProviderSnapshot resets all changes to the "provider_snapshot" field.
+func (m *PaymentCloseCheckMutation) ResetProviderSnapshot() {
+	m.provider_snapshot = nil
+	delete(m.clearedFields, paymentclosecheck.FieldProviderSnapshot)
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (m *PaymentCloseCheckMutation) SetResolvedAt(t time.Time) {
+	m.resolved_at = &t
+}
+
+// ResolvedAt returns the value of the "resolved_at" field in the mutation.
+func (m *PaymentCloseCheckMutation) ResolvedAt() (r time.Time, exists bool) {
+	v := m.resolved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResolvedAt returns the old "resolved_at" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResolvedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResolvedAt: %w", err)
+	}
+	return oldValue.ResolvedAt, nil
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (m *PaymentCloseCheckMutation) ClearResolvedAt() {
+	m.resolved_at = nil
+	m.clearedFields[paymentclosecheck.FieldResolvedAt] = struct{}{}
+}
+
+// ResolvedAtCleared returns if the "resolved_at" field was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) ResolvedAtCleared() bool {
+	_, ok := m.clearedFields[paymentclosecheck.FieldResolvedAt]
+	return ok
+}
+
+// ResetResolvedAt resets all changes to the "resolved_at" field.
+func (m *PaymentCloseCheckMutation) ResetResolvedAt() {
+	m.resolved_at = nil
+	delete(m.clearedFields, paymentclosecheck.FieldResolvedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PaymentCloseCheckMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PaymentCloseCheckMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PaymentCloseCheckMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PaymentCloseCheckMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PaymentCloseCheckMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the PaymentCloseCheck entity.
+// If the PaymentCloseCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentCloseCheckMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PaymentCloseCheckMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the PaymentCloseCheckMutation builder.
+func (m *PaymentCloseCheckMutation) Where(ps ...predicate.PaymentCloseCheck) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PaymentCloseCheckMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PaymentCloseCheckMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PaymentCloseCheck, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PaymentCloseCheckMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PaymentCloseCheckMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PaymentCloseCheck).
+func (m *PaymentCloseCheckMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PaymentCloseCheckMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.payment_order_id != nil {
+		fields = append(fields, paymentclosecheck.FieldPaymentOrderID)
+	}
+	if m.gateway_order_no != nil {
+		fields = append(fields, paymentclosecheck.FieldGatewayOrderNo)
+	}
+	if m.channel != nil {
+		fields = append(fields, paymentclosecheck.FieldChannel)
+	}
+	if m.channel_account_id != nil {
+		fields = append(fields, paymentclosecheck.FieldChannelAccountID)
+	}
+	if m.close_source != nil {
+		fields = append(fields, paymentclosecheck.FieldCloseSource)
+	}
+	if m.status != nil {
+		fields = append(fields, paymentclosecheck.FieldStatus)
+	}
+	if m.attempt_count != nil {
+		fields = append(fields, paymentclosecheck.FieldAttemptCount)
+	}
+	if m.next_attempt_at != nil {
+		fields = append(fields, paymentclosecheck.FieldNextAttemptAt)
+	}
+	if m.last_attempt_at != nil {
+		fields = append(fields, paymentclosecheck.FieldLastAttemptAt)
+	}
+	if m.last_provider_status != nil {
+		fields = append(fields, paymentclosecheck.FieldLastProviderStatus)
+	}
+	if m.last_error != nil {
+		fields = append(fields, paymentclosecheck.FieldLastError)
+	}
+	if m.provider_snapshot != nil {
+		fields = append(fields, paymentclosecheck.FieldProviderSnapshot)
+	}
+	if m.resolved_at != nil {
+		fields = append(fields, paymentclosecheck.FieldResolvedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, paymentclosecheck.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, paymentclosecheck.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PaymentCloseCheckMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		return m.PaymentOrderID()
+	case paymentclosecheck.FieldGatewayOrderNo:
+		return m.GatewayOrderNo()
+	case paymentclosecheck.FieldChannel:
+		return m.Channel()
+	case paymentclosecheck.FieldChannelAccountID:
+		return m.ChannelAccountID()
+	case paymentclosecheck.FieldCloseSource:
+		return m.CloseSource()
+	case paymentclosecheck.FieldStatus:
+		return m.Status()
+	case paymentclosecheck.FieldAttemptCount:
+		return m.AttemptCount()
+	case paymentclosecheck.FieldNextAttemptAt:
+		return m.NextAttemptAt()
+	case paymentclosecheck.FieldLastAttemptAt:
+		return m.LastAttemptAt()
+	case paymentclosecheck.FieldLastProviderStatus:
+		return m.LastProviderStatus()
+	case paymentclosecheck.FieldLastError:
+		return m.LastError()
+	case paymentclosecheck.FieldProviderSnapshot:
+		return m.ProviderSnapshot()
+	case paymentclosecheck.FieldResolvedAt:
+		return m.ResolvedAt()
+	case paymentclosecheck.FieldCreatedAt:
+		return m.CreatedAt()
+	case paymentclosecheck.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PaymentCloseCheckMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		return m.OldPaymentOrderID(ctx)
+	case paymentclosecheck.FieldGatewayOrderNo:
+		return m.OldGatewayOrderNo(ctx)
+	case paymentclosecheck.FieldChannel:
+		return m.OldChannel(ctx)
+	case paymentclosecheck.FieldChannelAccountID:
+		return m.OldChannelAccountID(ctx)
+	case paymentclosecheck.FieldCloseSource:
+		return m.OldCloseSource(ctx)
+	case paymentclosecheck.FieldStatus:
+		return m.OldStatus(ctx)
+	case paymentclosecheck.FieldAttemptCount:
+		return m.OldAttemptCount(ctx)
+	case paymentclosecheck.FieldNextAttemptAt:
+		return m.OldNextAttemptAt(ctx)
+	case paymentclosecheck.FieldLastAttemptAt:
+		return m.OldLastAttemptAt(ctx)
+	case paymentclosecheck.FieldLastProviderStatus:
+		return m.OldLastProviderStatus(ctx)
+	case paymentclosecheck.FieldLastError:
+		return m.OldLastError(ctx)
+	case paymentclosecheck.FieldProviderSnapshot:
+		return m.OldProviderSnapshot(ctx)
+	case paymentclosecheck.FieldResolvedAt:
+		return m.OldResolvedAt(ctx)
+	case paymentclosecheck.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case paymentclosecheck.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PaymentCloseCheck field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentCloseCheckMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentOrderID(v)
+		return nil
+	case paymentclosecheck.FieldGatewayOrderNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGatewayOrderNo(v)
+		return nil
+	case paymentclosecheck.FieldChannel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
+		return nil
+	case paymentclosecheck.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelAccountID(v)
+		return nil
+	case paymentclosecheck.FieldCloseSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCloseSource(v)
+		return nil
+	case paymentclosecheck.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case paymentclosecheck.FieldAttemptCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptCount(v)
+		return nil
+	case paymentclosecheck.FieldNextAttemptAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNextAttemptAt(v)
+		return nil
+	case paymentclosecheck.FieldLastAttemptAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastAttemptAt(v)
+		return nil
+	case paymentclosecheck.FieldLastProviderStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastProviderStatus(v)
+		return nil
+	case paymentclosecheck.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case paymentclosecheck.FieldProviderSnapshot:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderSnapshot(v)
+		return nil
+	case paymentclosecheck.FieldResolvedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResolvedAt(v)
+		return nil
+	case paymentclosecheck.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case paymentclosecheck.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentCloseCheck field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PaymentCloseCheckMutation) AddedFields() []string {
+	var fields []string
+	if m.addpayment_order_id != nil {
+		fields = append(fields, paymentclosecheck.FieldPaymentOrderID)
+	}
+	if m.addchannel_account_id != nil {
+		fields = append(fields, paymentclosecheck.FieldChannelAccountID)
+	}
+	if m.addattempt_count != nil {
+		fields = append(fields, paymentclosecheck.FieldAttemptCount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PaymentCloseCheckMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		return m.AddedPaymentOrderID()
+	case paymentclosecheck.FieldChannelAccountID:
+		return m.AddedChannelAccountID()
+	case paymentclosecheck.FieldAttemptCount:
+		return m.AddedAttemptCount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentCloseCheckMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPaymentOrderID(v)
+		return nil
+	case paymentclosecheck.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChannelAccountID(v)
+		return nil
+	case paymentclosecheck.FieldAttemptCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAttemptCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentCloseCheck numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PaymentCloseCheckMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(paymentclosecheck.FieldChannel) {
+		fields = append(fields, paymentclosecheck.FieldChannel)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldChannelAccountID) {
+		fields = append(fields, paymentclosecheck.FieldChannelAccountID)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldNextAttemptAt) {
+		fields = append(fields, paymentclosecheck.FieldNextAttemptAt)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldLastAttemptAt) {
+		fields = append(fields, paymentclosecheck.FieldLastAttemptAt)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldLastProviderStatus) {
+		fields = append(fields, paymentclosecheck.FieldLastProviderStatus)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldLastError) {
+		fields = append(fields, paymentclosecheck.FieldLastError)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldProviderSnapshot) {
+		fields = append(fields, paymentclosecheck.FieldProviderSnapshot)
+	}
+	if m.FieldCleared(paymentclosecheck.FieldResolvedAt) {
+		fields = append(fields, paymentclosecheck.FieldResolvedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PaymentCloseCheckMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PaymentCloseCheckMutation) ClearField(name string) error {
+	switch name {
+	case paymentclosecheck.FieldChannel:
+		m.ClearChannel()
+		return nil
+	case paymentclosecheck.FieldChannelAccountID:
+		m.ClearChannelAccountID()
+		return nil
+	case paymentclosecheck.FieldNextAttemptAt:
+		m.ClearNextAttemptAt()
+		return nil
+	case paymentclosecheck.FieldLastAttemptAt:
+		m.ClearLastAttemptAt()
+		return nil
+	case paymentclosecheck.FieldLastProviderStatus:
+		m.ClearLastProviderStatus()
+		return nil
+	case paymentclosecheck.FieldLastError:
+		m.ClearLastError()
+		return nil
+	case paymentclosecheck.FieldProviderSnapshot:
+		m.ClearProviderSnapshot()
+		return nil
+	case paymentclosecheck.FieldResolvedAt:
+		m.ClearResolvedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentCloseCheck nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PaymentCloseCheckMutation) ResetField(name string) error {
+	switch name {
+	case paymentclosecheck.FieldPaymentOrderID:
+		m.ResetPaymentOrderID()
+		return nil
+	case paymentclosecheck.FieldGatewayOrderNo:
+		m.ResetGatewayOrderNo()
+		return nil
+	case paymentclosecheck.FieldChannel:
+		m.ResetChannel()
+		return nil
+	case paymentclosecheck.FieldChannelAccountID:
+		m.ResetChannelAccountID()
+		return nil
+	case paymentclosecheck.FieldCloseSource:
+		m.ResetCloseSource()
+		return nil
+	case paymentclosecheck.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case paymentclosecheck.FieldAttemptCount:
+		m.ResetAttemptCount()
+		return nil
+	case paymentclosecheck.FieldNextAttemptAt:
+		m.ResetNextAttemptAt()
+		return nil
+	case paymentclosecheck.FieldLastAttemptAt:
+		m.ResetLastAttemptAt()
+		return nil
+	case paymentclosecheck.FieldLastProviderStatus:
+		m.ResetLastProviderStatus()
+		return nil
+	case paymentclosecheck.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case paymentclosecheck.FieldProviderSnapshot:
+		m.ResetProviderSnapshot()
+		return nil
+	case paymentclosecheck.FieldResolvedAt:
+		m.ResetResolvedAt()
+		return nil
+	case paymentclosecheck.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case paymentclosecheck.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentCloseCheck field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PaymentCloseCheckMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PaymentCloseCheckMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PaymentCloseCheckMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PaymentCloseCheckMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PaymentCloseCheckMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PaymentCloseCheckMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PaymentCloseCheckMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PaymentCloseCheck unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PaymentCloseCheckMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PaymentCloseCheck edge %s", name)
+}
+
+// PaymentDiscrepancyMutation represents an operation that mutates the PaymentDiscrepancy nodes in the graph.
+type PaymentDiscrepancyMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *int
+	payment_order_id      *int
+	addpayment_order_id   *int
+	gateway_order_no      *string
+	identity_key          *string
+	version               *int
+	addversion            *int
+	claimed_by            *int
+	addclaimed_by         *int
+	resolution_path       *string
+	refund_no             *string
+	channel_refund_no     *string
+	channel               *string
+	channel_account_id    *int
+	addchannel_account_id *int
+	channel_trade_no      *string
+	kind                  *string
+	status                *string
+	source                *string
+	local_order_status    *string
+	provider_status       *string
+	observed_at           *time.Time
+	provider_paid_at      *time.Time
+	reported_amount       *int64
+	addreported_amount    *int64
+	reported_currency     *string
+	provider_snapshot     *map[string]interface{}
+	created_at            *time.Time
+	updated_at            *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*PaymentDiscrepancy, error)
+	predicates            []predicate.PaymentDiscrepancy
+}
+
+var _ ent.Mutation = (*PaymentDiscrepancyMutation)(nil)
+
+// paymentdiscrepancyOption allows management of the mutation configuration using functional options.
+type paymentdiscrepancyOption func(*PaymentDiscrepancyMutation)
+
+// newPaymentDiscrepancyMutation creates new mutation for the PaymentDiscrepancy entity.
+func newPaymentDiscrepancyMutation(c config, op Op, opts ...paymentdiscrepancyOption) *PaymentDiscrepancyMutation {
+	m := &PaymentDiscrepancyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePaymentDiscrepancy,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPaymentDiscrepancyID sets the ID field of the mutation.
+func withPaymentDiscrepancyID(id int) paymentdiscrepancyOption {
+	return func(m *PaymentDiscrepancyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PaymentDiscrepancy
+		)
+		m.oldValue = func(ctx context.Context) (*PaymentDiscrepancy, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PaymentDiscrepancy.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPaymentDiscrepancy sets the old PaymentDiscrepancy of the mutation.
+func withPaymentDiscrepancy(node *PaymentDiscrepancy) paymentdiscrepancyOption {
+	return func(m *PaymentDiscrepancyMutation) {
+		m.oldValue = func(context.Context) (*PaymentDiscrepancy, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PaymentDiscrepancyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PaymentDiscrepancyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PaymentDiscrepancyMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PaymentDiscrepancyMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PaymentDiscrepancy.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPaymentOrderID sets the "payment_order_id" field.
+func (m *PaymentDiscrepancyMutation) SetPaymentOrderID(i int) {
+	m.payment_order_id = &i
+	m.addpayment_order_id = nil
+}
+
+// PaymentOrderID returns the value of the "payment_order_id" field in the mutation.
+func (m *PaymentDiscrepancyMutation) PaymentOrderID() (r int, exists bool) {
+	v := m.payment_order_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentOrderID returns the old "payment_order_id" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldPaymentOrderID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentOrderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentOrderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentOrderID: %w", err)
+	}
+	return oldValue.PaymentOrderID, nil
+}
+
+// AddPaymentOrderID adds i to the "payment_order_id" field.
+func (m *PaymentDiscrepancyMutation) AddPaymentOrderID(i int) {
+	if m.addpayment_order_id != nil {
+		*m.addpayment_order_id += i
+	} else {
+		m.addpayment_order_id = &i
+	}
+}
+
+// AddedPaymentOrderID returns the value that was added to the "payment_order_id" field in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedPaymentOrderID() (r int, exists bool) {
+	v := m.addpayment_order_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPaymentOrderID resets all changes to the "payment_order_id" field.
+func (m *PaymentDiscrepancyMutation) ResetPaymentOrderID() {
+	m.payment_order_id = nil
+	m.addpayment_order_id = nil
+}
+
+// SetGatewayOrderNo sets the "gateway_order_no" field.
+func (m *PaymentDiscrepancyMutation) SetGatewayOrderNo(s string) {
+	m.gateway_order_no = &s
+}
+
+// GatewayOrderNo returns the value of the "gateway_order_no" field in the mutation.
+func (m *PaymentDiscrepancyMutation) GatewayOrderNo() (r string, exists bool) {
+	v := m.gateway_order_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGatewayOrderNo returns the old "gateway_order_no" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldGatewayOrderNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGatewayOrderNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGatewayOrderNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGatewayOrderNo: %w", err)
+	}
+	return oldValue.GatewayOrderNo, nil
+}
+
+// ResetGatewayOrderNo resets all changes to the "gateway_order_no" field.
+func (m *PaymentDiscrepancyMutation) ResetGatewayOrderNo() {
+	m.gateway_order_no = nil
+}
+
+// SetIdentityKey sets the "identity_key" field.
+func (m *PaymentDiscrepancyMutation) SetIdentityKey(s string) {
+	m.identity_key = &s
+}
+
+// IdentityKey returns the value of the "identity_key" field in the mutation.
+func (m *PaymentDiscrepancyMutation) IdentityKey() (r string, exists bool) {
+	v := m.identity_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdentityKey returns the old "identity_key" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldIdentityKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdentityKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdentityKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdentityKey: %w", err)
+	}
+	return oldValue.IdentityKey, nil
+}
+
+// ResetIdentityKey resets all changes to the "identity_key" field.
+func (m *PaymentDiscrepancyMutation) ResetIdentityKey() {
+	m.identity_key = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *PaymentDiscrepancyMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *PaymentDiscrepancyMutation) Version() (r int, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *PaymentDiscrepancyMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *PaymentDiscrepancyMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetClaimedBy sets the "claimed_by" field.
+func (m *PaymentDiscrepancyMutation) SetClaimedBy(i int) {
+	m.claimed_by = &i
+	m.addclaimed_by = nil
+}
+
+// ClaimedBy returns the value of the "claimed_by" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ClaimedBy() (r int, exists bool) {
+	v := m.claimed_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimedBy returns the old "claimed_by" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldClaimedBy(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimedBy: %w", err)
+	}
+	return oldValue.ClaimedBy, nil
+}
+
+// AddClaimedBy adds i to the "claimed_by" field.
+func (m *PaymentDiscrepancyMutation) AddClaimedBy(i int) {
+	if m.addclaimed_by != nil {
+		*m.addclaimed_by += i
+	} else {
+		m.addclaimed_by = &i
+	}
+}
+
+// AddedClaimedBy returns the value that was added to the "claimed_by" field in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedClaimedBy() (r int, exists bool) {
+	v := m.addclaimed_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearClaimedBy clears the value of the "claimed_by" field.
+func (m *PaymentDiscrepancyMutation) ClearClaimedBy() {
+	m.claimed_by = nil
+	m.addclaimed_by = nil
+	m.clearedFields[paymentdiscrepancy.FieldClaimedBy] = struct{}{}
+}
+
+// ClaimedByCleared returns if the "claimed_by" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ClaimedByCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldClaimedBy]
+	return ok
+}
+
+// ResetClaimedBy resets all changes to the "claimed_by" field.
+func (m *PaymentDiscrepancyMutation) ResetClaimedBy() {
+	m.claimed_by = nil
+	m.addclaimed_by = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldClaimedBy)
+}
+
+// SetResolutionPath sets the "resolution_path" field.
+func (m *PaymentDiscrepancyMutation) SetResolutionPath(s string) {
+	m.resolution_path = &s
+}
+
+// ResolutionPath returns the value of the "resolution_path" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ResolutionPath() (r string, exists bool) {
+	v := m.resolution_path
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResolutionPath returns the old "resolution_path" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldResolutionPath(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResolutionPath is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResolutionPath requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResolutionPath: %w", err)
+	}
+	return oldValue.ResolutionPath, nil
+}
+
+// ClearResolutionPath clears the value of the "resolution_path" field.
+func (m *PaymentDiscrepancyMutation) ClearResolutionPath() {
+	m.resolution_path = nil
+	m.clearedFields[paymentdiscrepancy.FieldResolutionPath] = struct{}{}
+}
+
+// ResolutionPathCleared returns if the "resolution_path" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ResolutionPathCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldResolutionPath]
+	return ok
+}
+
+// ResetResolutionPath resets all changes to the "resolution_path" field.
+func (m *PaymentDiscrepancyMutation) ResetResolutionPath() {
+	m.resolution_path = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldResolutionPath)
+}
+
+// SetRefundNo sets the "refund_no" field.
+func (m *PaymentDiscrepancyMutation) SetRefundNo(s string) {
+	m.refund_no = &s
+}
+
+// RefundNo returns the value of the "refund_no" field in the mutation.
+func (m *PaymentDiscrepancyMutation) RefundNo() (r string, exists bool) {
+	v := m.refund_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefundNo returns the old "refund_no" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldRefundNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefundNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefundNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefundNo: %w", err)
+	}
+	return oldValue.RefundNo, nil
+}
+
+// ClearRefundNo clears the value of the "refund_no" field.
+func (m *PaymentDiscrepancyMutation) ClearRefundNo() {
+	m.refund_no = nil
+	m.clearedFields[paymentdiscrepancy.FieldRefundNo] = struct{}{}
+}
+
+// RefundNoCleared returns if the "refund_no" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) RefundNoCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldRefundNo]
+	return ok
+}
+
+// ResetRefundNo resets all changes to the "refund_no" field.
+func (m *PaymentDiscrepancyMutation) ResetRefundNo() {
+	m.refund_no = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldRefundNo)
+}
+
+// SetChannelRefundNo sets the "channel_refund_no" field.
+func (m *PaymentDiscrepancyMutation) SetChannelRefundNo(s string) {
+	m.channel_refund_no = &s
+}
+
+// ChannelRefundNo returns the value of the "channel_refund_no" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ChannelRefundNo() (r string, exists bool) {
+	v := m.channel_refund_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelRefundNo returns the old "channel_refund_no" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldChannelRefundNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelRefundNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelRefundNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelRefundNo: %w", err)
+	}
+	return oldValue.ChannelRefundNo, nil
+}
+
+// ClearChannelRefundNo clears the value of the "channel_refund_no" field.
+func (m *PaymentDiscrepancyMutation) ClearChannelRefundNo() {
+	m.channel_refund_no = nil
+	m.clearedFields[paymentdiscrepancy.FieldChannelRefundNo] = struct{}{}
+}
+
+// ChannelRefundNoCleared returns if the "channel_refund_no" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ChannelRefundNoCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldChannelRefundNo]
+	return ok
+}
+
+// ResetChannelRefundNo resets all changes to the "channel_refund_no" field.
+func (m *PaymentDiscrepancyMutation) ResetChannelRefundNo() {
+	m.channel_refund_no = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldChannelRefundNo)
+}
+
+// SetChannel sets the "channel" field.
+func (m *PaymentDiscrepancyMutation) SetChannel(s string) {
+	m.channel = &s
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *PaymentDiscrepancyMutation) Channel() (r string, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldChannel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ClearChannel clears the value of the "channel" field.
+func (m *PaymentDiscrepancyMutation) ClearChannel() {
+	m.channel = nil
+	m.clearedFields[paymentdiscrepancy.FieldChannel] = struct{}{}
+}
+
+// ChannelCleared returns if the "channel" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ChannelCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldChannel]
+	return ok
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *PaymentDiscrepancyMutation) ResetChannel() {
+	m.channel = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldChannel)
+}
+
+// SetChannelAccountID sets the "channel_account_id" field.
+func (m *PaymentDiscrepancyMutation) SetChannelAccountID(i int) {
+	m.channel_account_id = &i
+	m.addchannel_account_id = nil
+}
+
+// ChannelAccountID returns the value of the "channel_account_id" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ChannelAccountID() (r int, exists bool) {
+	v := m.channel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelAccountID returns the old "channel_account_id" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldChannelAccountID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelAccountID: %w", err)
+	}
+	return oldValue.ChannelAccountID, nil
+}
+
+// AddChannelAccountID adds i to the "channel_account_id" field.
+func (m *PaymentDiscrepancyMutation) AddChannelAccountID(i int) {
+	if m.addchannel_account_id != nil {
+		*m.addchannel_account_id += i
+	} else {
+		m.addchannel_account_id = &i
+	}
+}
+
+// AddedChannelAccountID returns the value that was added to the "channel_account_id" field in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedChannelAccountID() (r int, exists bool) {
+	v := m.addchannel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearChannelAccountID clears the value of the "channel_account_id" field.
+func (m *PaymentDiscrepancyMutation) ClearChannelAccountID() {
+	m.channel_account_id = nil
+	m.addchannel_account_id = nil
+	m.clearedFields[paymentdiscrepancy.FieldChannelAccountID] = struct{}{}
+}
+
+// ChannelAccountIDCleared returns if the "channel_account_id" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ChannelAccountIDCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldChannelAccountID]
+	return ok
+}
+
+// ResetChannelAccountID resets all changes to the "channel_account_id" field.
+func (m *PaymentDiscrepancyMutation) ResetChannelAccountID() {
+	m.channel_account_id = nil
+	m.addchannel_account_id = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldChannelAccountID)
+}
+
+// SetChannelTradeNo sets the "channel_trade_no" field.
+func (m *PaymentDiscrepancyMutation) SetChannelTradeNo(s string) {
+	m.channel_trade_no = &s
+}
+
+// ChannelTradeNo returns the value of the "channel_trade_no" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ChannelTradeNo() (r string, exists bool) {
+	v := m.channel_trade_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelTradeNo returns the old "channel_trade_no" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldChannelTradeNo(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelTradeNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelTradeNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelTradeNo: %w", err)
+	}
+	return oldValue.ChannelTradeNo, nil
+}
+
+// ClearChannelTradeNo clears the value of the "channel_trade_no" field.
+func (m *PaymentDiscrepancyMutation) ClearChannelTradeNo() {
+	m.channel_trade_no = nil
+	m.clearedFields[paymentdiscrepancy.FieldChannelTradeNo] = struct{}{}
+}
+
+// ChannelTradeNoCleared returns if the "channel_trade_no" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ChannelTradeNoCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldChannelTradeNo]
+	return ok
+}
+
+// ResetChannelTradeNo resets all changes to the "channel_trade_no" field.
+func (m *PaymentDiscrepancyMutation) ResetChannelTradeNo() {
+	m.channel_trade_no = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldChannelTradeNo)
+}
+
+// SetKind sets the "kind" field.
+func (m *PaymentDiscrepancyMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *PaymentDiscrepancyMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *PaymentDiscrepancyMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *PaymentDiscrepancyMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *PaymentDiscrepancyMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *PaymentDiscrepancyMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSource sets the "source" field.
+func (m *PaymentDiscrepancyMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *PaymentDiscrepancyMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *PaymentDiscrepancyMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetLocalOrderStatus sets the "local_order_status" field.
+func (m *PaymentDiscrepancyMutation) SetLocalOrderStatus(s string) {
+	m.local_order_status = &s
+}
+
+// LocalOrderStatus returns the value of the "local_order_status" field in the mutation.
+func (m *PaymentDiscrepancyMutation) LocalOrderStatus() (r string, exists bool) {
+	v := m.local_order_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocalOrderStatus returns the old "local_order_status" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldLocalOrderStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocalOrderStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocalOrderStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocalOrderStatus: %w", err)
+	}
+	return oldValue.LocalOrderStatus, nil
+}
+
+// ResetLocalOrderStatus resets all changes to the "local_order_status" field.
+func (m *PaymentDiscrepancyMutation) ResetLocalOrderStatus() {
+	m.local_order_status = nil
+}
+
+// SetProviderStatus sets the "provider_status" field.
+func (m *PaymentDiscrepancyMutation) SetProviderStatus(s string) {
+	m.provider_status = &s
+}
+
+// ProviderStatus returns the value of the "provider_status" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ProviderStatus() (r string, exists bool) {
+	v := m.provider_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderStatus returns the old "provider_status" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldProviderStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderStatus: %w", err)
+	}
+	return oldValue.ProviderStatus, nil
+}
+
+// ResetProviderStatus resets all changes to the "provider_status" field.
+func (m *PaymentDiscrepancyMutation) ResetProviderStatus() {
+	m.provider_status = nil
+}
+
+// SetObservedAt sets the "observed_at" field.
+func (m *PaymentDiscrepancyMutation) SetObservedAt(t time.Time) {
+	m.observed_at = &t
+}
+
+// ObservedAt returns the value of the "observed_at" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ObservedAt() (r time.Time, exists bool) {
+	v := m.observed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldObservedAt returns the old "observed_at" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldObservedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldObservedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldObservedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldObservedAt: %w", err)
+	}
+	return oldValue.ObservedAt, nil
+}
+
+// ResetObservedAt resets all changes to the "observed_at" field.
+func (m *PaymentDiscrepancyMutation) ResetObservedAt() {
+	m.observed_at = nil
+}
+
+// SetProviderPaidAt sets the "provider_paid_at" field.
+func (m *PaymentDiscrepancyMutation) SetProviderPaidAt(t time.Time) {
+	m.provider_paid_at = &t
+}
+
+// ProviderPaidAt returns the value of the "provider_paid_at" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ProviderPaidAt() (r time.Time, exists bool) {
+	v := m.provider_paid_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderPaidAt returns the old "provider_paid_at" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldProviderPaidAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderPaidAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderPaidAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderPaidAt: %w", err)
+	}
+	return oldValue.ProviderPaidAt, nil
+}
+
+// ClearProviderPaidAt clears the value of the "provider_paid_at" field.
+func (m *PaymentDiscrepancyMutation) ClearProviderPaidAt() {
+	m.provider_paid_at = nil
+	m.clearedFields[paymentdiscrepancy.FieldProviderPaidAt] = struct{}{}
+}
+
+// ProviderPaidAtCleared returns if the "provider_paid_at" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ProviderPaidAtCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldProviderPaidAt]
+	return ok
+}
+
+// ResetProviderPaidAt resets all changes to the "provider_paid_at" field.
+func (m *PaymentDiscrepancyMutation) ResetProviderPaidAt() {
+	m.provider_paid_at = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldProviderPaidAt)
+}
+
+// SetReportedAmount sets the "reported_amount" field.
+func (m *PaymentDiscrepancyMutation) SetReportedAmount(i int64) {
+	m.reported_amount = &i
+	m.addreported_amount = nil
+}
+
+// ReportedAmount returns the value of the "reported_amount" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ReportedAmount() (r int64, exists bool) {
+	v := m.reported_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReportedAmount returns the old "reported_amount" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldReportedAmount(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReportedAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReportedAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReportedAmount: %w", err)
+	}
+	return oldValue.ReportedAmount, nil
+}
+
+// AddReportedAmount adds i to the "reported_amount" field.
+func (m *PaymentDiscrepancyMutation) AddReportedAmount(i int64) {
+	if m.addreported_amount != nil {
+		*m.addreported_amount += i
+	} else {
+		m.addreported_amount = &i
+	}
+}
+
+// AddedReportedAmount returns the value that was added to the "reported_amount" field in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedReportedAmount() (r int64, exists bool) {
+	v := m.addreported_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearReportedAmount clears the value of the "reported_amount" field.
+func (m *PaymentDiscrepancyMutation) ClearReportedAmount() {
+	m.reported_amount = nil
+	m.addreported_amount = nil
+	m.clearedFields[paymentdiscrepancy.FieldReportedAmount] = struct{}{}
+}
+
+// ReportedAmountCleared returns if the "reported_amount" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ReportedAmountCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldReportedAmount]
+	return ok
+}
+
+// ResetReportedAmount resets all changes to the "reported_amount" field.
+func (m *PaymentDiscrepancyMutation) ResetReportedAmount() {
+	m.reported_amount = nil
+	m.addreported_amount = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldReportedAmount)
+}
+
+// SetReportedCurrency sets the "reported_currency" field.
+func (m *PaymentDiscrepancyMutation) SetReportedCurrency(s string) {
+	m.reported_currency = &s
+}
+
+// ReportedCurrency returns the value of the "reported_currency" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ReportedCurrency() (r string, exists bool) {
+	v := m.reported_currency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReportedCurrency returns the old "reported_currency" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldReportedCurrency(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReportedCurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReportedCurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReportedCurrency: %w", err)
+	}
+	return oldValue.ReportedCurrency, nil
+}
+
+// ClearReportedCurrency clears the value of the "reported_currency" field.
+func (m *PaymentDiscrepancyMutation) ClearReportedCurrency() {
+	m.reported_currency = nil
+	m.clearedFields[paymentdiscrepancy.FieldReportedCurrency] = struct{}{}
+}
+
+// ReportedCurrencyCleared returns if the "reported_currency" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ReportedCurrencyCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldReportedCurrency]
+	return ok
+}
+
+// ResetReportedCurrency resets all changes to the "reported_currency" field.
+func (m *PaymentDiscrepancyMutation) ResetReportedCurrency() {
+	m.reported_currency = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldReportedCurrency)
+}
+
+// SetProviderSnapshot sets the "provider_snapshot" field.
+func (m *PaymentDiscrepancyMutation) SetProviderSnapshot(value map[string]interface{}) {
+	m.provider_snapshot = &value
+}
+
+// ProviderSnapshot returns the value of the "provider_snapshot" field in the mutation.
+func (m *PaymentDiscrepancyMutation) ProviderSnapshot() (r map[string]interface{}, exists bool) {
+	v := m.provider_snapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderSnapshot returns the old "provider_snapshot" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldProviderSnapshot(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderSnapshot: %w", err)
+	}
+	return oldValue.ProviderSnapshot, nil
+}
+
+// ClearProviderSnapshot clears the value of the "provider_snapshot" field.
+func (m *PaymentDiscrepancyMutation) ClearProviderSnapshot() {
+	m.provider_snapshot = nil
+	m.clearedFields[paymentdiscrepancy.FieldProviderSnapshot] = struct{}{}
+}
+
+// ProviderSnapshotCleared returns if the "provider_snapshot" field was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ProviderSnapshotCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancy.FieldProviderSnapshot]
+	return ok
+}
+
+// ResetProviderSnapshot resets all changes to the "provider_snapshot" field.
+func (m *PaymentDiscrepancyMutation) ResetProviderSnapshot() {
+	m.provider_snapshot = nil
+	delete(m.clearedFields, paymentdiscrepancy.FieldProviderSnapshot)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PaymentDiscrepancyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PaymentDiscrepancyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PaymentDiscrepancyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PaymentDiscrepancyMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PaymentDiscrepancyMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the PaymentDiscrepancy entity.
+// If the PaymentDiscrepancy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PaymentDiscrepancyMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the PaymentDiscrepancyMutation builder.
+func (m *PaymentDiscrepancyMutation) Where(ps ...predicate.PaymentDiscrepancy) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PaymentDiscrepancyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PaymentDiscrepancyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PaymentDiscrepancy, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PaymentDiscrepancyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PaymentDiscrepancyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PaymentDiscrepancy).
+func (m *PaymentDiscrepancyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PaymentDiscrepancyMutation) Fields() []string {
+	fields := make([]string, 0, 23)
+	if m.payment_order_id != nil {
+		fields = append(fields, paymentdiscrepancy.FieldPaymentOrderID)
+	}
+	if m.gateway_order_no != nil {
+		fields = append(fields, paymentdiscrepancy.FieldGatewayOrderNo)
+	}
+	if m.identity_key != nil {
+		fields = append(fields, paymentdiscrepancy.FieldIdentityKey)
+	}
+	if m.version != nil {
+		fields = append(fields, paymentdiscrepancy.FieldVersion)
+	}
+	if m.claimed_by != nil {
+		fields = append(fields, paymentdiscrepancy.FieldClaimedBy)
+	}
+	if m.resolution_path != nil {
+		fields = append(fields, paymentdiscrepancy.FieldResolutionPath)
+	}
+	if m.refund_no != nil {
+		fields = append(fields, paymentdiscrepancy.FieldRefundNo)
+	}
+	if m.channel_refund_no != nil {
+		fields = append(fields, paymentdiscrepancy.FieldChannelRefundNo)
+	}
+	if m.channel != nil {
+		fields = append(fields, paymentdiscrepancy.FieldChannel)
+	}
+	if m.channel_account_id != nil {
+		fields = append(fields, paymentdiscrepancy.FieldChannelAccountID)
+	}
+	if m.channel_trade_no != nil {
+		fields = append(fields, paymentdiscrepancy.FieldChannelTradeNo)
+	}
+	if m.kind != nil {
+		fields = append(fields, paymentdiscrepancy.FieldKind)
+	}
+	if m.status != nil {
+		fields = append(fields, paymentdiscrepancy.FieldStatus)
+	}
+	if m.source != nil {
+		fields = append(fields, paymentdiscrepancy.FieldSource)
+	}
+	if m.local_order_status != nil {
+		fields = append(fields, paymentdiscrepancy.FieldLocalOrderStatus)
+	}
+	if m.provider_status != nil {
+		fields = append(fields, paymentdiscrepancy.FieldProviderStatus)
+	}
+	if m.observed_at != nil {
+		fields = append(fields, paymentdiscrepancy.FieldObservedAt)
+	}
+	if m.provider_paid_at != nil {
+		fields = append(fields, paymentdiscrepancy.FieldProviderPaidAt)
+	}
+	if m.reported_amount != nil {
+		fields = append(fields, paymentdiscrepancy.FieldReportedAmount)
+	}
+	if m.reported_currency != nil {
+		fields = append(fields, paymentdiscrepancy.FieldReportedCurrency)
+	}
+	if m.provider_snapshot != nil {
+		fields = append(fields, paymentdiscrepancy.FieldProviderSnapshot)
+	}
+	if m.created_at != nil {
+		fields = append(fields, paymentdiscrepancy.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, paymentdiscrepancy.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PaymentDiscrepancyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		return m.PaymentOrderID()
+	case paymentdiscrepancy.FieldGatewayOrderNo:
+		return m.GatewayOrderNo()
+	case paymentdiscrepancy.FieldIdentityKey:
+		return m.IdentityKey()
+	case paymentdiscrepancy.FieldVersion:
+		return m.Version()
+	case paymentdiscrepancy.FieldClaimedBy:
+		return m.ClaimedBy()
+	case paymentdiscrepancy.FieldResolutionPath:
+		return m.ResolutionPath()
+	case paymentdiscrepancy.FieldRefundNo:
+		return m.RefundNo()
+	case paymentdiscrepancy.FieldChannelRefundNo:
+		return m.ChannelRefundNo()
+	case paymentdiscrepancy.FieldChannel:
+		return m.Channel()
+	case paymentdiscrepancy.FieldChannelAccountID:
+		return m.ChannelAccountID()
+	case paymentdiscrepancy.FieldChannelTradeNo:
+		return m.ChannelTradeNo()
+	case paymentdiscrepancy.FieldKind:
+		return m.Kind()
+	case paymentdiscrepancy.FieldStatus:
+		return m.Status()
+	case paymentdiscrepancy.FieldSource:
+		return m.Source()
+	case paymentdiscrepancy.FieldLocalOrderStatus:
+		return m.LocalOrderStatus()
+	case paymentdiscrepancy.FieldProviderStatus:
+		return m.ProviderStatus()
+	case paymentdiscrepancy.FieldObservedAt:
+		return m.ObservedAt()
+	case paymentdiscrepancy.FieldProviderPaidAt:
+		return m.ProviderPaidAt()
+	case paymentdiscrepancy.FieldReportedAmount:
+		return m.ReportedAmount()
+	case paymentdiscrepancy.FieldReportedCurrency:
+		return m.ReportedCurrency()
+	case paymentdiscrepancy.FieldProviderSnapshot:
+		return m.ProviderSnapshot()
+	case paymentdiscrepancy.FieldCreatedAt:
+		return m.CreatedAt()
+	case paymentdiscrepancy.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PaymentDiscrepancyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		return m.OldPaymentOrderID(ctx)
+	case paymentdiscrepancy.FieldGatewayOrderNo:
+		return m.OldGatewayOrderNo(ctx)
+	case paymentdiscrepancy.FieldIdentityKey:
+		return m.OldIdentityKey(ctx)
+	case paymentdiscrepancy.FieldVersion:
+		return m.OldVersion(ctx)
+	case paymentdiscrepancy.FieldClaimedBy:
+		return m.OldClaimedBy(ctx)
+	case paymentdiscrepancy.FieldResolutionPath:
+		return m.OldResolutionPath(ctx)
+	case paymentdiscrepancy.FieldRefundNo:
+		return m.OldRefundNo(ctx)
+	case paymentdiscrepancy.FieldChannelRefundNo:
+		return m.OldChannelRefundNo(ctx)
+	case paymentdiscrepancy.FieldChannel:
+		return m.OldChannel(ctx)
+	case paymentdiscrepancy.FieldChannelAccountID:
+		return m.OldChannelAccountID(ctx)
+	case paymentdiscrepancy.FieldChannelTradeNo:
+		return m.OldChannelTradeNo(ctx)
+	case paymentdiscrepancy.FieldKind:
+		return m.OldKind(ctx)
+	case paymentdiscrepancy.FieldStatus:
+		return m.OldStatus(ctx)
+	case paymentdiscrepancy.FieldSource:
+		return m.OldSource(ctx)
+	case paymentdiscrepancy.FieldLocalOrderStatus:
+		return m.OldLocalOrderStatus(ctx)
+	case paymentdiscrepancy.FieldProviderStatus:
+		return m.OldProviderStatus(ctx)
+	case paymentdiscrepancy.FieldObservedAt:
+		return m.OldObservedAt(ctx)
+	case paymentdiscrepancy.FieldProviderPaidAt:
+		return m.OldProviderPaidAt(ctx)
+	case paymentdiscrepancy.FieldReportedAmount:
+		return m.OldReportedAmount(ctx)
+	case paymentdiscrepancy.FieldReportedCurrency:
+		return m.OldReportedCurrency(ctx)
+	case paymentdiscrepancy.FieldProviderSnapshot:
+		return m.OldProviderSnapshot(ctx)
+	case paymentdiscrepancy.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case paymentdiscrepancy.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PaymentDiscrepancy field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentDiscrepancyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentOrderID(v)
+		return nil
+	case paymentdiscrepancy.FieldGatewayOrderNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGatewayOrderNo(v)
+		return nil
+	case paymentdiscrepancy.FieldIdentityKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdentityKey(v)
+		return nil
+	case paymentdiscrepancy.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case paymentdiscrepancy.FieldClaimedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimedBy(v)
+		return nil
+	case paymentdiscrepancy.FieldResolutionPath:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResolutionPath(v)
+		return nil
+	case paymentdiscrepancy.FieldRefundNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefundNo(v)
+		return nil
+	case paymentdiscrepancy.FieldChannelRefundNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelRefundNo(v)
+		return nil
+	case paymentdiscrepancy.FieldChannel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
+		return nil
+	case paymentdiscrepancy.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelAccountID(v)
+		return nil
+	case paymentdiscrepancy.FieldChannelTradeNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelTradeNo(v)
+		return nil
+	case paymentdiscrepancy.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case paymentdiscrepancy.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case paymentdiscrepancy.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case paymentdiscrepancy.FieldLocalOrderStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocalOrderStatus(v)
+		return nil
+	case paymentdiscrepancy.FieldProviderStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderStatus(v)
+		return nil
+	case paymentdiscrepancy.FieldObservedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetObservedAt(v)
+		return nil
+	case paymentdiscrepancy.FieldProviderPaidAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderPaidAt(v)
+		return nil
+	case paymentdiscrepancy.FieldReportedAmount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReportedAmount(v)
+		return nil
+	case paymentdiscrepancy.FieldReportedCurrency:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReportedCurrency(v)
+		return nil
+	case paymentdiscrepancy.FieldProviderSnapshot:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderSnapshot(v)
+		return nil
+	case paymentdiscrepancy.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case paymentdiscrepancy.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancy field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PaymentDiscrepancyMutation) AddedFields() []string {
+	var fields []string
+	if m.addpayment_order_id != nil {
+		fields = append(fields, paymentdiscrepancy.FieldPaymentOrderID)
+	}
+	if m.addversion != nil {
+		fields = append(fields, paymentdiscrepancy.FieldVersion)
+	}
+	if m.addclaimed_by != nil {
+		fields = append(fields, paymentdiscrepancy.FieldClaimedBy)
+	}
+	if m.addchannel_account_id != nil {
+		fields = append(fields, paymentdiscrepancy.FieldChannelAccountID)
+	}
+	if m.addreported_amount != nil {
+		fields = append(fields, paymentdiscrepancy.FieldReportedAmount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PaymentDiscrepancyMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		return m.AddedPaymentOrderID()
+	case paymentdiscrepancy.FieldVersion:
+		return m.AddedVersion()
+	case paymentdiscrepancy.FieldClaimedBy:
+		return m.AddedClaimedBy()
+	case paymentdiscrepancy.FieldChannelAccountID:
+		return m.AddedChannelAccountID()
+	case paymentdiscrepancy.FieldReportedAmount:
+		return m.AddedReportedAmount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentDiscrepancyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPaymentOrderID(v)
+		return nil
+	case paymentdiscrepancy.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case paymentdiscrepancy.FieldClaimedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddClaimedBy(v)
+		return nil
+	case paymentdiscrepancy.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChannelAccountID(v)
+		return nil
+	case paymentdiscrepancy.FieldReportedAmount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReportedAmount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancy numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PaymentDiscrepancyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(paymentdiscrepancy.FieldClaimedBy) {
+		fields = append(fields, paymentdiscrepancy.FieldClaimedBy)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldResolutionPath) {
+		fields = append(fields, paymentdiscrepancy.FieldResolutionPath)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldRefundNo) {
+		fields = append(fields, paymentdiscrepancy.FieldRefundNo)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldChannelRefundNo) {
+		fields = append(fields, paymentdiscrepancy.FieldChannelRefundNo)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldChannel) {
+		fields = append(fields, paymentdiscrepancy.FieldChannel)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldChannelAccountID) {
+		fields = append(fields, paymentdiscrepancy.FieldChannelAccountID)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldChannelTradeNo) {
+		fields = append(fields, paymentdiscrepancy.FieldChannelTradeNo)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldProviderPaidAt) {
+		fields = append(fields, paymentdiscrepancy.FieldProviderPaidAt)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldReportedAmount) {
+		fields = append(fields, paymentdiscrepancy.FieldReportedAmount)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldReportedCurrency) {
+		fields = append(fields, paymentdiscrepancy.FieldReportedCurrency)
+	}
+	if m.FieldCleared(paymentdiscrepancy.FieldProviderSnapshot) {
+		fields = append(fields, paymentdiscrepancy.FieldProviderSnapshot)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PaymentDiscrepancyMutation) ClearField(name string) error {
+	switch name {
+	case paymentdiscrepancy.FieldClaimedBy:
+		m.ClearClaimedBy()
+		return nil
+	case paymentdiscrepancy.FieldResolutionPath:
+		m.ClearResolutionPath()
+		return nil
+	case paymentdiscrepancy.FieldRefundNo:
+		m.ClearRefundNo()
+		return nil
+	case paymentdiscrepancy.FieldChannelRefundNo:
+		m.ClearChannelRefundNo()
+		return nil
+	case paymentdiscrepancy.FieldChannel:
+		m.ClearChannel()
+		return nil
+	case paymentdiscrepancy.FieldChannelAccountID:
+		m.ClearChannelAccountID()
+		return nil
+	case paymentdiscrepancy.FieldChannelTradeNo:
+		m.ClearChannelTradeNo()
+		return nil
+	case paymentdiscrepancy.FieldProviderPaidAt:
+		m.ClearProviderPaidAt()
+		return nil
+	case paymentdiscrepancy.FieldReportedAmount:
+		m.ClearReportedAmount()
+		return nil
+	case paymentdiscrepancy.FieldReportedCurrency:
+		m.ClearReportedCurrency()
+		return nil
+	case paymentdiscrepancy.FieldProviderSnapshot:
+		m.ClearProviderSnapshot()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancy nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PaymentDiscrepancyMutation) ResetField(name string) error {
+	switch name {
+	case paymentdiscrepancy.FieldPaymentOrderID:
+		m.ResetPaymentOrderID()
+		return nil
+	case paymentdiscrepancy.FieldGatewayOrderNo:
+		m.ResetGatewayOrderNo()
+		return nil
+	case paymentdiscrepancy.FieldIdentityKey:
+		m.ResetIdentityKey()
+		return nil
+	case paymentdiscrepancy.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case paymentdiscrepancy.FieldClaimedBy:
+		m.ResetClaimedBy()
+		return nil
+	case paymentdiscrepancy.FieldResolutionPath:
+		m.ResetResolutionPath()
+		return nil
+	case paymentdiscrepancy.FieldRefundNo:
+		m.ResetRefundNo()
+		return nil
+	case paymentdiscrepancy.FieldChannelRefundNo:
+		m.ResetChannelRefundNo()
+		return nil
+	case paymentdiscrepancy.FieldChannel:
+		m.ResetChannel()
+		return nil
+	case paymentdiscrepancy.FieldChannelAccountID:
+		m.ResetChannelAccountID()
+		return nil
+	case paymentdiscrepancy.FieldChannelTradeNo:
+		m.ResetChannelTradeNo()
+		return nil
+	case paymentdiscrepancy.FieldKind:
+		m.ResetKind()
+		return nil
+	case paymentdiscrepancy.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case paymentdiscrepancy.FieldSource:
+		m.ResetSource()
+		return nil
+	case paymentdiscrepancy.FieldLocalOrderStatus:
+		m.ResetLocalOrderStatus()
+		return nil
+	case paymentdiscrepancy.FieldProviderStatus:
+		m.ResetProviderStatus()
+		return nil
+	case paymentdiscrepancy.FieldObservedAt:
+		m.ResetObservedAt()
+		return nil
+	case paymentdiscrepancy.FieldProviderPaidAt:
+		m.ResetProviderPaidAt()
+		return nil
+	case paymentdiscrepancy.FieldReportedAmount:
+		m.ResetReportedAmount()
+		return nil
+	case paymentdiscrepancy.FieldReportedCurrency:
+		m.ResetReportedCurrency()
+		return nil
+	case paymentdiscrepancy.FieldProviderSnapshot:
+		m.ResetProviderSnapshot()
+		return nil
+	case paymentdiscrepancy.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case paymentdiscrepancy.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancy field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PaymentDiscrepancyMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PaymentDiscrepancyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PaymentDiscrepancyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PaymentDiscrepancyMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PaymentDiscrepancyMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PaymentDiscrepancy unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PaymentDiscrepancyMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PaymentDiscrepancy edge %s", name)
+}
+
+// PaymentDiscrepancyActionMutation represents an operation that mutates the PaymentDiscrepancyAction nodes in the graph.
+type PaymentDiscrepancyActionMutation struct {
+	config
+	op                        Op
+	typ                       string
+	id                        *int
+	payment_discrepancy_id    *int
+	addpayment_discrepancy_id *int
+	operation_id              *string
+	operator_id               *int
+	addoperator_id            *int
+	action                    *string
+	reason                    *string
+	merchant_confirmation     *bool
+	refund_no                 *string
+	channel_refund_no         *string
+	from_status               *string
+	to_status                 *string
+	from_version              *int
+	addfrom_version           *int
+	to_version                *int
+	addto_version             *int
+	evidence                  *map[string]interface{}
+	created_at                *time.Time
+	clearedFields             map[string]struct{}
+	done                      bool
+	oldValue                  func(context.Context) (*PaymentDiscrepancyAction, error)
+	predicates                []predicate.PaymentDiscrepancyAction
+}
+
+var _ ent.Mutation = (*PaymentDiscrepancyActionMutation)(nil)
+
+// paymentdiscrepancyactionOption allows management of the mutation configuration using functional options.
+type paymentdiscrepancyactionOption func(*PaymentDiscrepancyActionMutation)
+
+// newPaymentDiscrepancyActionMutation creates new mutation for the PaymentDiscrepancyAction entity.
+func newPaymentDiscrepancyActionMutation(c config, op Op, opts ...paymentdiscrepancyactionOption) *PaymentDiscrepancyActionMutation {
+	m := &PaymentDiscrepancyActionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePaymentDiscrepancyAction,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPaymentDiscrepancyActionID sets the ID field of the mutation.
+func withPaymentDiscrepancyActionID(id int) paymentdiscrepancyactionOption {
+	return func(m *PaymentDiscrepancyActionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PaymentDiscrepancyAction
+		)
+		m.oldValue = func(ctx context.Context) (*PaymentDiscrepancyAction, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PaymentDiscrepancyAction.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPaymentDiscrepancyAction sets the old PaymentDiscrepancyAction of the mutation.
+func withPaymentDiscrepancyAction(node *PaymentDiscrepancyAction) paymentdiscrepancyactionOption {
+	return func(m *PaymentDiscrepancyActionMutation) {
+		m.oldValue = func(context.Context) (*PaymentDiscrepancyAction, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PaymentDiscrepancyActionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PaymentDiscrepancyActionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PaymentDiscrepancyActionMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PaymentDiscrepancyActionMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PaymentDiscrepancyAction.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPaymentDiscrepancyID sets the "payment_discrepancy_id" field.
+func (m *PaymentDiscrepancyActionMutation) SetPaymentDiscrepancyID(i int) {
+	m.payment_discrepancy_id = &i
+	m.addpayment_discrepancy_id = nil
+}
+
+// PaymentDiscrepancyID returns the value of the "payment_discrepancy_id" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) PaymentDiscrepancyID() (r int, exists bool) {
+	v := m.payment_discrepancy_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentDiscrepancyID returns the old "payment_discrepancy_id" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldPaymentDiscrepancyID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentDiscrepancyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentDiscrepancyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentDiscrepancyID: %w", err)
+	}
+	return oldValue.PaymentDiscrepancyID, nil
+}
+
+// AddPaymentDiscrepancyID adds i to the "payment_discrepancy_id" field.
+func (m *PaymentDiscrepancyActionMutation) AddPaymentDiscrepancyID(i int) {
+	if m.addpayment_discrepancy_id != nil {
+		*m.addpayment_discrepancy_id += i
+	} else {
+		m.addpayment_discrepancy_id = &i
+	}
+}
+
+// AddedPaymentDiscrepancyID returns the value that was added to the "payment_discrepancy_id" field in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedPaymentDiscrepancyID() (r int, exists bool) {
+	v := m.addpayment_discrepancy_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPaymentDiscrepancyID resets all changes to the "payment_discrepancy_id" field.
+func (m *PaymentDiscrepancyActionMutation) ResetPaymentDiscrepancyID() {
+	m.payment_discrepancy_id = nil
+	m.addpayment_discrepancy_id = nil
+}
+
+// SetOperationID sets the "operation_id" field.
+func (m *PaymentDiscrepancyActionMutation) SetOperationID(s string) {
+	m.operation_id = &s
+}
+
+// OperationID returns the value of the "operation_id" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) OperationID() (r string, exists bool) {
+	v := m.operation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperationID returns the old "operation_id" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldOperationID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperationID: %w", err)
+	}
+	return oldValue.OperationID, nil
+}
+
+// ResetOperationID resets all changes to the "operation_id" field.
+func (m *PaymentDiscrepancyActionMutation) ResetOperationID() {
+	m.operation_id = nil
+}
+
+// SetOperatorID sets the "operator_id" field.
+func (m *PaymentDiscrepancyActionMutation) SetOperatorID(i int) {
+	m.operator_id = &i
+	m.addoperator_id = nil
+}
+
+// OperatorID returns the value of the "operator_id" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) OperatorID() (r int, exists bool) {
+	v := m.operator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperatorID returns the old "operator_id" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldOperatorID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperatorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperatorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperatorID: %w", err)
+	}
+	return oldValue.OperatorID, nil
+}
+
+// AddOperatorID adds i to the "operator_id" field.
+func (m *PaymentDiscrepancyActionMutation) AddOperatorID(i int) {
+	if m.addoperator_id != nil {
+		*m.addoperator_id += i
+	} else {
+		m.addoperator_id = &i
+	}
+}
+
+// AddedOperatorID returns the value that was added to the "operator_id" field in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedOperatorID() (r int, exists bool) {
+	v := m.addoperator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOperatorID resets all changes to the "operator_id" field.
+func (m *PaymentDiscrepancyActionMutation) ResetOperatorID() {
+	m.operator_id = nil
+	m.addoperator_id = nil
+}
+
+// SetAction sets the "action" field.
+func (m *PaymentDiscrepancyActionMutation) SetAction(s string) {
+	m.action = &s
+}
+
+// Action returns the value of the "action" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) Action() (r string, exists bool) {
+	v := m.action
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAction returns the old "action" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldAction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAction: %w", err)
+	}
+	return oldValue.Action, nil
+}
+
+// ResetAction resets all changes to the "action" field.
+func (m *PaymentDiscrepancyActionMutation) ResetAction() {
+	m.action = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *PaymentDiscrepancyActionMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *PaymentDiscrepancyActionMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetMerchantConfirmation sets the "merchant_confirmation" field.
+func (m *PaymentDiscrepancyActionMutation) SetMerchantConfirmation(b bool) {
+	m.merchant_confirmation = &b
+}
+
+// MerchantConfirmation returns the value of the "merchant_confirmation" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) MerchantConfirmation() (r bool, exists bool) {
+	v := m.merchant_confirmation
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMerchantConfirmation returns the old "merchant_confirmation" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldMerchantConfirmation(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMerchantConfirmation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMerchantConfirmation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMerchantConfirmation: %w", err)
+	}
+	return oldValue.MerchantConfirmation, nil
+}
+
+// ResetMerchantConfirmation resets all changes to the "merchant_confirmation" field.
+func (m *PaymentDiscrepancyActionMutation) ResetMerchantConfirmation() {
+	m.merchant_confirmation = nil
+}
+
+// SetRefundNo sets the "refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) SetRefundNo(s string) {
+	m.refund_no = &s
+}
+
+// RefundNo returns the value of the "refund_no" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) RefundNo() (r string, exists bool) {
+	v := m.refund_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefundNo returns the old "refund_no" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldRefundNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefundNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefundNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefundNo: %w", err)
+	}
+	return oldValue.RefundNo, nil
+}
+
+// ClearRefundNo clears the value of the "refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) ClearRefundNo() {
+	m.refund_no = nil
+	m.clearedFields[paymentdiscrepancyaction.FieldRefundNo] = struct{}{}
+}
+
+// RefundNoCleared returns if the "refund_no" field was cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) RefundNoCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancyaction.FieldRefundNo]
+	return ok
+}
+
+// ResetRefundNo resets all changes to the "refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) ResetRefundNo() {
+	m.refund_no = nil
+	delete(m.clearedFields, paymentdiscrepancyaction.FieldRefundNo)
+}
+
+// SetChannelRefundNo sets the "channel_refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) SetChannelRefundNo(s string) {
+	m.channel_refund_no = &s
+}
+
+// ChannelRefundNo returns the value of the "channel_refund_no" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) ChannelRefundNo() (r string, exists bool) {
+	v := m.channel_refund_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelRefundNo returns the old "channel_refund_no" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldChannelRefundNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelRefundNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelRefundNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelRefundNo: %w", err)
+	}
+	return oldValue.ChannelRefundNo, nil
+}
+
+// ClearChannelRefundNo clears the value of the "channel_refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) ClearChannelRefundNo() {
+	m.channel_refund_no = nil
+	m.clearedFields[paymentdiscrepancyaction.FieldChannelRefundNo] = struct{}{}
+}
+
+// ChannelRefundNoCleared returns if the "channel_refund_no" field was cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) ChannelRefundNoCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancyaction.FieldChannelRefundNo]
+	return ok
+}
+
+// ResetChannelRefundNo resets all changes to the "channel_refund_no" field.
+func (m *PaymentDiscrepancyActionMutation) ResetChannelRefundNo() {
+	m.channel_refund_no = nil
+	delete(m.clearedFields, paymentdiscrepancyaction.FieldChannelRefundNo)
+}
+
+// SetFromStatus sets the "from_status" field.
+func (m *PaymentDiscrepancyActionMutation) SetFromStatus(s string) {
+	m.from_status = &s
+}
+
+// FromStatus returns the value of the "from_status" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) FromStatus() (r string, exists bool) {
+	v := m.from_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFromStatus returns the old "from_status" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldFromStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFromStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFromStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFromStatus: %w", err)
+	}
+	return oldValue.FromStatus, nil
+}
+
+// ResetFromStatus resets all changes to the "from_status" field.
+func (m *PaymentDiscrepancyActionMutation) ResetFromStatus() {
+	m.from_status = nil
+}
+
+// SetToStatus sets the "to_status" field.
+func (m *PaymentDiscrepancyActionMutation) SetToStatus(s string) {
+	m.to_status = &s
+}
+
+// ToStatus returns the value of the "to_status" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) ToStatus() (r string, exists bool) {
+	v := m.to_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToStatus returns the old "to_status" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldToStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToStatus: %w", err)
+	}
+	return oldValue.ToStatus, nil
+}
+
+// ResetToStatus resets all changes to the "to_status" field.
+func (m *PaymentDiscrepancyActionMutation) ResetToStatus() {
+	m.to_status = nil
+}
+
+// SetFromVersion sets the "from_version" field.
+func (m *PaymentDiscrepancyActionMutation) SetFromVersion(i int) {
+	m.from_version = &i
+	m.addfrom_version = nil
+}
+
+// FromVersion returns the value of the "from_version" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) FromVersion() (r int, exists bool) {
+	v := m.from_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFromVersion returns the old "from_version" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldFromVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFromVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFromVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFromVersion: %w", err)
+	}
+	return oldValue.FromVersion, nil
+}
+
+// AddFromVersion adds i to the "from_version" field.
+func (m *PaymentDiscrepancyActionMutation) AddFromVersion(i int) {
+	if m.addfrom_version != nil {
+		*m.addfrom_version += i
+	} else {
+		m.addfrom_version = &i
+	}
+}
+
+// AddedFromVersion returns the value that was added to the "from_version" field in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedFromVersion() (r int, exists bool) {
+	v := m.addfrom_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFromVersion resets all changes to the "from_version" field.
+func (m *PaymentDiscrepancyActionMutation) ResetFromVersion() {
+	m.from_version = nil
+	m.addfrom_version = nil
+}
+
+// SetToVersion sets the "to_version" field.
+func (m *PaymentDiscrepancyActionMutation) SetToVersion(i int) {
+	m.to_version = &i
+	m.addto_version = nil
+}
+
+// ToVersion returns the value of the "to_version" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) ToVersion() (r int, exists bool) {
+	v := m.to_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToVersion returns the old "to_version" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldToVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToVersion: %w", err)
+	}
+	return oldValue.ToVersion, nil
+}
+
+// AddToVersion adds i to the "to_version" field.
+func (m *PaymentDiscrepancyActionMutation) AddToVersion(i int) {
+	if m.addto_version != nil {
+		*m.addto_version += i
+	} else {
+		m.addto_version = &i
+	}
+}
+
+// AddedToVersion returns the value that was added to the "to_version" field in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedToVersion() (r int, exists bool) {
+	v := m.addto_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetToVersion resets all changes to the "to_version" field.
+func (m *PaymentDiscrepancyActionMutation) ResetToVersion() {
+	m.to_version = nil
+	m.addto_version = nil
+}
+
+// SetEvidence sets the "evidence" field.
+func (m *PaymentDiscrepancyActionMutation) SetEvidence(value map[string]interface{}) {
+	m.evidence = &value
+}
+
+// Evidence returns the value of the "evidence" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) Evidence() (r map[string]interface{}, exists bool) {
+	v := m.evidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvidence returns the old "evidence" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldEvidence(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvidence: %w", err)
+	}
+	return oldValue.Evidence, nil
+}
+
+// ClearEvidence clears the value of the "evidence" field.
+func (m *PaymentDiscrepancyActionMutation) ClearEvidence() {
+	m.evidence = nil
+	m.clearedFields[paymentdiscrepancyaction.FieldEvidence] = struct{}{}
+}
+
+// EvidenceCleared returns if the "evidence" field was cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) EvidenceCleared() bool {
+	_, ok := m.clearedFields[paymentdiscrepancyaction.FieldEvidence]
+	return ok
+}
+
+// ResetEvidence resets all changes to the "evidence" field.
+func (m *PaymentDiscrepancyActionMutation) ResetEvidence() {
+	m.evidence = nil
+	delete(m.clearedFields, paymentdiscrepancyaction.FieldEvidence)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PaymentDiscrepancyActionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PaymentDiscrepancyActionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PaymentDiscrepancyAction entity.
+// If the PaymentDiscrepancyAction object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentDiscrepancyActionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PaymentDiscrepancyActionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the PaymentDiscrepancyActionMutation builder.
+func (m *PaymentDiscrepancyActionMutation) Where(ps ...predicate.PaymentDiscrepancyAction) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PaymentDiscrepancyActionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PaymentDiscrepancyActionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PaymentDiscrepancyAction, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PaymentDiscrepancyActionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PaymentDiscrepancyActionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PaymentDiscrepancyAction).
+func (m *PaymentDiscrepancyActionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PaymentDiscrepancyActionMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.payment_discrepancy_id != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldPaymentDiscrepancyID)
+	}
+	if m.operation_id != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldOperationID)
+	}
+	if m.operator_id != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldOperatorID)
+	}
+	if m.action != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldAction)
+	}
+	if m.reason != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldReason)
+	}
+	if m.merchant_confirmation != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldMerchantConfirmation)
+	}
+	if m.refund_no != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldRefundNo)
+	}
+	if m.channel_refund_no != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldChannelRefundNo)
+	}
+	if m.from_status != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldFromStatus)
+	}
+	if m.to_status != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldToStatus)
+	}
+	if m.from_version != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldFromVersion)
+	}
+	if m.to_version != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldToVersion)
+	}
+	if m.evidence != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldEvidence)
+	}
+	if m.created_at != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PaymentDiscrepancyActionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		return m.PaymentDiscrepancyID()
+	case paymentdiscrepancyaction.FieldOperationID:
+		return m.OperationID()
+	case paymentdiscrepancyaction.FieldOperatorID:
+		return m.OperatorID()
+	case paymentdiscrepancyaction.FieldAction:
+		return m.Action()
+	case paymentdiscrepancyaction.FieldReason:
+		return m.Reason()
+	case paymentdiscrepancyaction.FieldMerchantConfirmation:
+		return m.MerchantConfirmation()
+	case paymentdiscrepancyaction.FieldRefundNo:
+		return m.RefundNo()
+	case paymentdiscrepancyaction.FieldChannelRefundNo:
+		return m.ChannelRefundNo()
+	case paymentdiscrepancyaction.FieldFromStatus:
+		return m.FromStatus()
+	case paymentdiscrepancyaction.FieldToStatus:
+		return m.ToStatus()
+	case paymentdiscrepancyaction.FieldFromVersion:
+		return m.FromVersion()
+	case paymentdiscrepancyaction.FieldToVersion:
+		return m.ToVersion()
+	case paymentdiscrepancyaction.FieldEvidence:
+		return m.Evidence()
+	case paymentdiscrepancyaction.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PaymentDiscrepancyActionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		return m.OldPaymentDiscrepancyID(ctx)
+	case paymentdiscrepancyaction.FieldOperationID:
+		return m.OldOperationID(ctx)
+	case paymentdiscrepancyaction.FieldOperatorID:
+		return m.OldOperatorID(ctx)
+	case paymentdiscrepancyaction.FieldAction:
+		return m.OldAction(ctx)
+	case paymentdiscrepancyaction.FieldReason:
+		return m.OldReason(ctx)
+	case paymentdiscrepancyaction.FieldMerchantConfirmation:
+		return m.OldMerchantConfirmation(ctx)
+	case paymentdiscrepancyaction.FieldRefundNo:
+		return m.OldRefundNo(ctx)
+	case paymentdiscrepancyaction.FieldChannelRefundNo:
+		return m.OldChannelRefundNo(ctx)
+	case paymentdiscrepancyaction.FieldFromStatus:
+		return m.OldFromStatus(ctx)
+	case paymentdiscrepancyaction.FieldToStatus:
+		return m.OldToStatus(ctx)
+	case paymentdiscrepancyaction.FieldFromVersion:
+		return m.OldFromVersion(ctx)
+	case paymentdiscrepancyaction.FieldToVersion:
+		return m.OldToVersion(ctx)
+	case paymentdiscrepancyaction.FieldEvidence:
+		return m.OldEvidence(ctx)
+	case paymentdiscrepancyaction.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PaymentDiscrepancyAction field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentDiscrepancyActionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentDiscrepancyID(v)
+		return nil
+	case paymentdiscrepancyaction.FieldOperationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperationID(v)
+		return nil
+	case paymentdiscrepancyaction.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperatorID(v)
+		return nil
+	case paymentdiscrepancyaction.FieldAction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAction(v)
+		return nil
+	case paymentdiscrepancyaction.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case paymentdiscrepancyaction.FieldMerchantConfirmation:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMerchantConfirmation(v)
+		return nil
+	case paymentdiscrepancyaction.FieldRefundNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefundNo(v)
+		return nil
+	case paymentdiscrepancyaction.FieldChannelRefundNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelRefundNo(v)
+		return nil
+	case paymentdiscrepancyaction.FieldFromStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFromStatus(v)
+		return nil
+	case paymentdiscrepancyaction.FieldToStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToStatus(v)
+		return nil
+	case paymentdiscrepancyaction.FieldFromVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFromVersion(v)
+		return nil
+	case paymentdiscrepancyaction.FieldToVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToVersion(v)
+		return nil
+	case paymentdiscrepancyaction.FieldEvidence:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvidence(v)
+		return nil
+	case paymentdiscrepancyaction.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancyAction field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedFields() []string {
+	var fields []string
+	if m.addpayment_discrepancy_id != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldPaymentDiscrepancyID)
+	}
+	if m.addoperator_id != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldOperatorID)
+	}
+	if m.addfrom_version != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldFromVersion)
+	}
+	if m.addto_version != nil {
+		fields = append(fields, paymentdiscrepancyaction.FieldToVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PaymentDiscrepancyActionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		return m.AddedPaymentDiscrepancyID()
+	case paymentdiscrepancyaction.FieldOperatorID:
+		return m.AddedOperatorID()
+	case paymentdiscrepancyaction.FieldFromVersion:
+		return m.AddedFromVersion()
+	case paymentdiscrepancyaction.FieldToVersion:
+		return m.AddedToVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentDiscrepancyActionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPaymentDiscrepancyID(v)
+		return nil
+	case paymentdiscrepancyaction.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOperatorID(v)
+		return nil
+	case paymentdiscrepancyaction.FieldFromVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFromVersion(v)
+		return nil
+	case paymentdiscrepancyaction.FieldToVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddToVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancyAction numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PaymentDiscrepancyActionMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(paymentdiscrepancyaction.FieldRefundNo) {
+		fields = append(fields, paymentdiscrepancyaction.FieldRefundNo)
+	}
+	if m.FieldCleared(paymentdiscrepancyaction.FieldChannelRefundNo) {
+		fields = append(fields, paymentdiscrepancyaction.FieldChannelRefundNo)
+	}
+	if m.FieldCleared(paymentdiscrepancyaction.FieldEvidence) {
+		fields = append(fields, paymentdiscrepancyaction.FieldEvidence)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PaymentDiscrepancyActionMutation) ClearField(name string) error {
+	switch name {
+	case paymentdiscrepancyaction.FieldRefundNo:
+		m.ClearRefundNo()
+		return nil
+	case paymentdiscrepancyaction.FieldChannelRefundNo:
+		m.ClearChannelRefundNo()
+		return nil
+	case paymentdiscrepancyaction.FieldEvidence:
+		m.ClearEvidence()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancyAction nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PaymentDiscrepancyActionMutation) ResetField(name string) error {
+	switch name {
+	case paymentdiscrepancyaction.FieldPaymentDiscrepancyID:
+		m.ResetPaymentDiscrepancyID()
+		return nil
+	case paymentdiscrepancyaction.FieldOperationID:
+		m.ResetOperationID()
+		return nil
+	case paymentdiscrepancyaction.FieldOperatorID:
+		m.ResetOperatorID()
+		return nil
+	case paymentdiscrepancyaction.FieldAction:
+		m.ResetAction()
+		return nil
+	case paymentdiscrepancyaction.FieldReason:
+		m.ResetReason()
+		return nil
+	case paymentdiscrepancyaction.FieldMerchantConfirmation:
+		m.ResetMerchantConfirmation()
+		return nil
+	case paymentdiscrepancyaction.FieldRefundNo:
+		m.ResetRefundNo()
+		return nil
+	case paymentdiscrepancyaction.FieldChannelRefundNo:
+		m.ResetChannelRefundNo()
+		return nil
+	case paymentdiscrepancyaction.FieldFromStatus:
+		m.ResetFromStatus()
+		return nil
+	case paymentdiscrepancyaction.FieldToStatus:
+		m.ResetToStatus()
+		return nil
+	case paymentdiscrepancyaction.FieldFromVersion:
+		m.ResetFromVersion()
+		return nil
+	case paymentdiscrepancyaction.FieldToVersion:
+		m.ResetToVersion()
+		return nil
+	case paymentdiscrepancyaction.FieldEvidence:
+		m.ResetEvidence()
+		return nil
+	case paymentdiscrepancyaction.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentDiscrepancyAction field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PaymentDiscrepancyActionMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PaymentDiscrepancyActionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PaymentDiscrepancyActionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PaymentDiscrepancyActionMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PaymentDiscrepancyActionMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PaymentDiscrepancyAction unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PaymentDiscrepancyActionMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PaymentDiscrepancyAction edge %s", name)
+}
+
 // PaymentOrderMutation represents an operation that mutates the PaymentOrder nodes in the graph.
 type PaymentOrderMutation struct {
 	config
@@ -5936,6 +10408,7 @@ type PaymentReconciliationMutation struct {
 	addattempt_count          *int
 	next_attempt_at           *time.Time
 	last_attempt_at           *time.Time
+	claim_token               *string
 	active_query_requested_at *time.Time
 	last_provider_status      *string
 	last_error                *string
@@ -6421,6 +10894,55 @@ func (m *PaymentReconciliationMutation) ResetLastAttemptAt() {
 	delete(m.clearedFields, paymentreconciliation.FieldLastAttemptAt)
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (m *PaymentReconciliationMutation) SetClaimToken(s string) {
+	m.claim_token = &s
+}
+
+// ClaimToken returns the value of the "claim_token" field in the mutation.
+func (m *PaymentReconciliationMutation) ClaimToken() (r string, exists bool) {
+	v := m.claim_token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimToken returns the old "claim_token" field's value of the PaymentReconciliation entity.
+// If the PaymentReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReconciliationMutation) OldClaimToken(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimToken: %w", err)
+	}
+	return oldValue.ClaimToken, nil
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (m *PaymentReconciliationMutation) ClearClaimToken() {
+	m.claim_token = nil
+	m.clearedFields[paymentreconciliation.FieldClaimToken] = struct{}{}
+}
+
+// ClaimTokenCleared returns if the "claim_token" field was cleared in this mutation.
+func (m *PaymentReconciliationMutation) ClaimTokenCleared() bool {
+	_, ok := m.clearedFields[paymentreconciliation.FieldClaimToken]
+	return ok
+}
+
+// ResetClaimToken resets all changes to the "claim_token" field.
+func (m *PaymentReconciliationMutation) ResetClaimToken() {
+	m.claim_token = nil
+	delete(m.clearedFields, paymentreconciliation.FieldClaimToken)
+}
+
 // SetActiveQueryRequestedAt sets the "active_query_requested_at" field.
 func (m *PaymentReconciliationMutation) SetActiveQueryRequestedAt(t time.Time) {
 	m.active_query_requested_at = &t
@@ -6772,7 +11294,7 @@ func (m *PaymentReconciliationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PaymentReconciliationMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.payment_order_id != nil {
 		fields = append(fields, paymentreconciliation.FieldPaymentOrderID)
 	}
@@ -6796,6 +11318,9 @@ func (m *PaymentReconciliationMutation) Fields() []string {
 	}
 	if m.last_attempt_at != nil {
 		fields = append(fields, paymentreconciliation.FieldLastAttemptAt)
+	}
+	if m.claim_token != nil {
+		fields = append(fields, paymentreconciliation.FieldClaimToken)
 	}
 	if m.active_query_requested_at != nil {
 		fields = append(fields, paymentreconciliation.FieldActiveQueryRequestedAt)
@@ -6842,6 +11367,8 @@ func (m *PaymentReconciliationMutation) Field(name string) (ent.Value, bool) {
 		return m.NextAttemptAt()
 	case paymentreconciliation.FieldLastAttemptAt:
 		return m.LastAttemptAt()
+	case paymentreconciliation.FieldClaimToken:
+		return m.ClaimToken()
 	case paymentreconciliation.FieldActiveQueryRequestedAt:
 		return m.ActiveQueryRequestedAt()
 	case paymentreconciliation.FieldLastProviderStatus:
@@ -6881,6 +11408,8 @@ func (m *PaymentReconciliationMutation) OldField(ctx context.Context, name strin
 		return m.OldNextAttemptAt(ctx)
 	case paymentreconciliation.FieldLastAttemptAt:
 		return m.OldLastAttemptAt(ctx)
+	case paymentreconciliation.FieldClaimToken:
+		return m.OldClaimToken(ctx)
 	case paymentreconciliation.FieldActiveQueryRequestedAt:
 		return m.OldActiveQueryRequestedAt(ctx)
 	case paymentreconciliation.FieldLastProviderStatus:
@@ -6959,6 +11488,13 @@ func (m *PaymentReconciliationMutation) SetField(name string, value ent.Value) e
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastAttemptAt(v)
+		return nil
+	case paymentreconciliation.FieldClaimToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimToken(v)
 		return nil
 	case paymentreconciliation.FieldActiveQueryRequestedAt:
 		v, ok := value.(time.Time)
@@ -7084,6 +11620,9 @@ func (m *PaymentReconciliationMutation) ClearedFields() []string {
 	if m.FieldCleared(paymentreconciliation.FieldLastAttemptAt) {
 		fields = append(fields, paymentreconciliation.FieldLastAttemptAt)
 	}
+	if m.FieldCleared(paymentreconciliation.FieldClaimToken) {
+		fields = append(fields, paymentreconciliation.FieldClaimToken)
+	}
 	if m.FieldCleared(paymentreconciliation.FieldActiveQueryRequestedAt) {
 		fields = append(fields, paymentreconciliation.FieldActiveQueryRequestedAt)
 	}
@@ -7118,6 +11657,9 @@ func (m *PaymentReconciliationMutation) ClearField(name string) error {
 		return nil
 	case paymentreconciliation.FieldLastAttemptAt:
 		m.ClearLastAttemptAt()
+		return nil
+	case paymentreconciliation.FieldClaimToken:
+		m.ClearClaimToken()
 		return nil
 	case paymentreconciliation.FieldActiveQueryRequestedAt:
 		m.ClearActiveQueryRequestedAt()
@@ -7165,6 +11707,9 @@ func (m *PaymentReconciliationMutation) ResetField(name string) error {
 		return nil
 	case paymentreconciliation.FieldLastAttemptAt:
 		m.ResetLastAttemptAt()
+		return nil
+	case paymentreconciliation.FieldClaimToken:
+		m.ResetClaimToken()
 		return nil
 	case paymentreconciliation.FieldActiveQueryRequestedAt:
 		m.ResetActiveQueryRequestedAt()
@@ -7237,6 +11782,814 @@ func (m *PaymentReconciliationMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *PaymentReconciliationMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown PaymentReconciliation edge %s", name)
+}
+
+// ReconciliationBillImportMutation represents an operation that mutates the ReconciliationBillImport nodes in the graph.
+type ReconciliationBillImportMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *int
+	channel_account_id    *int
+	addchannel_account_id *int
+	bill_date             *string
+	file_digest           *string
+	row_count             *int
+	addrow_count          *int
+	discrepancy_count     *int
+	adddiscrepancy_count  *int
+	operator_id           *int
+	addoperator_id        *int
+	created_at            *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*ReconciliationBillImport, error)
+	predicates            []predicate.ReconciliationBillImport
+}
+
+var _ ent.Mutation = (*ReconciliationBillImportMutation)(nil)
+
+// reconciliationbillimportOption allows management of the mutation configuration using functional options.
+type reconciliationbillimportOption func(*ReconciliationBillImportMutation)
+
+// newReconciliationBillImportMutation creates new mutation for the ReconciliationBillImport entity.
+func newReconciliationBillImportMutation(c config, op Op, opts ...reconciliationbillimportOption) *ReconciliationBillImportMutation {
+	m := &ReconciliationBillImportMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReconciliationBillImport,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReconciliationBillImportID sets the ID field of the mutation.
+func withReconciliationBillImportID(id int) reconciliationbillimportOption {
+	return func(m *ReconciliationBillImportMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ReconciliationBillImport
+		)
+		m.oldValue = func(ctx context.Context) (*ReconciliationBillImport, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ReconciliationBillImport.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReconciliationBillImport sets the old ReconciliationBillImport of the mutation.
+func withReconciliationBillImport(node *ReconciliationBillImport) reconciliationbillimportOption {
+	return func(m *ReconciliationBillImportMutation) {
+		m.oldValue = func(context.Context) (*ReconciliationBillImport, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReconciliationBillImportMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReconciliationBillImportMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReconciliationBillImportMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReconciliationBillImportMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ReconciliationBillImport.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetChannelAccountID sets the "channel_account_id" field.
+func (m *ReconciliationBillImportMutation) SetChannelAccountID(i int) {
+	m.channel_account_id = &i
+	m.addchannel_account_id = nil
+}
+
+// ChannelAccountID returns the value of the "channel_account_id" field in the mutation.
+func (m *ReconciliationBillImportMutation) ChannelAccountID() (r int, exists bool) {
+	v := m.channel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannelAccountID returns the old "channel_account_id" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldChannelAccountID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannelAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannelAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannelAccountID: %w", err)
+	}
+	return oldValue.ChannelAccountID, nil
+}
+
+// AddChannelAccountID adds i to the "channel_account_id" field.
+func (m *ReconciliationBillImportMutation) AddChannelAccountID(i int) {
+	if m.addchannel_account_id != nil {
+		*m.addchannel_account_id += i
+	} else {
+		m.addchannel_account_id = &i
+	}
+}
+
+// AddedChannelAccountID returns the value that was added to the "channel_account_id" field in this mutation.
+func (m *ReconciliationBillImportMutation) AddedChannelAccountID() (r int, exists bool) {
+	v := m.addchannel_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetChannelAccountID resets all changes to the "channel_account_id" field.
+func (m *ReconciliationBillImportMutation) ResetChannelAccountID() {
+	m.channel_account_id = nil
+	m.addchannel_account_id = nil
+}
+
+// SetBillDate sets the "bill_date" field.
+func (m *ReconciliationBillImportMutation) SetBillDate(s string) {
+	m.bill_date = &s
+}
+
+// BillDate returns the value of the "bill_date" field in the mutation.
+func (m *ReconciliationBillImportMutation) BillDate() (r string, exists bool) {
+	v := m.bill_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillDate returns the old "bill_date" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldBillDate(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillDate: %w", err)
+	}
+	return oldValue.BillDate, nil
+}
+
+// ResetBillDate resets all changes to the "bill_date" field.
+func (m *ReconciliationBillImportMutation) ResetBillDate() {
+	m.bill_date = nil
+}
+
+// SetFileDigest sets the "file_digest" field.
+func (m *ReconciliationBillImportMutation) SetFileDigest(s string) {
+	m.file_digest = &s
+}
+
+// FileDigest returns the value of the "file_digest" field in the mutation.
+func (m *ReconciliationBillImportMutation) FileDigest() (r string, exists bool) {
+	v := m.file_digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileDigest returns the old "file_digest" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldFileDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileDigest: %w", err)
+	}
+	return oldValue.FileDigest, nil
+}
+
+// ResetFileDigest resets all changes to the "file_digest" field.
+func (m *ReconciliationBillImportMutation) ResetFileDigest() {
+	m.file_digest = nil
+}
+
+// SetRowCount sets the "row_count" field.
+func (m *ReconciliationBillImportMutation) SetRowCount(i int) {
+	m.row_count = &i
+	m.addrow_count = nil
+}
+
+// RowCount returns the value of the "row_count" field in the mutation.
+func (m *ReconciliationBillImportMutation) RowCount() (r int, exists bool) {
+	v := m.row_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRowCount returns the old "row_count" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldRowCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRowCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRowCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRowCount: %w", err)
+	}
+	return oldValue.RowCount, nil
+}
+
+// AddRowCount adds i to the "row_count" field.
+func (m *ReconciliationBillImportMutation) AddRowCount(i int) {
+	if m.addrow_count != nil {
+		*m.addrow_count += i
+	} else {
+		m.addrow_count = &i
+	}
+}
+
+// AddedRowCount returns the value that was added to the "row_count" field in this mutation.
+func (m *ReconciliationBillImportMutation) AddedRowCount() (r int, exists bool) {
+	v := m.addrow_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRowCount resets all changes to the "row_count" field.
+func (m *ReconciliationBillImportMutation) ResetRowCount() {
+	m.row_count = nil
+	m.addrow_count = nil
+}
+
+// SetDiscrepancyCount sets the "discrepancy_count" field.
+func (m *ReconciliationBillImportMutation) SetDiscrepancyCount(i int) {
+	m.discrepancy_count = &i
+	m.adddiscrepancy_count = nil
+}
+
+// DiscrepancyCount returns the value of the "discrepancy_count" field in the mutation.
+func (m *ReconciliationBillImportMutation) DiscrepancyCount() (r int, exists bool) {
+	v := m.discrepancy_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDiscrepancyCount returns the old "discrepancy_count" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldDiscrepancyCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDiscrepancyCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDiscrepancyCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDiscrepancyCount: %w", err)
+	}
+	return oldValue.DiscrepancyCount, nil
+}
+
+// AddDiscrepancyCount adds i to the "discrepancy_count" field.
+func (m *ReconciliationBillImportMutation) AddDiscrepancyCount(i int) {
+	if m.adddiscrepancy_count != nil {
+		*m.adddiscrepancy_count += i
+	} else {
+		m.adddiscrepancy_count = &i
+	}
+}
+
+// AddedDiscrepancyCount returns the value that was added to the "discrepancy_count" field in this mutation.
+func (m *ReconciliationBillImportMutation) AddedDiscrepancyCount() (r int, exists bool) {
+	v := m.adddiscrepancy_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDiscrepancyCount resets all changes to the "discrepancy_count" field.
+func (m *ReconciliationBillImportMutation) ResetDiscrepancyCount() {
+	m.discrepancy_count = nil
+	m.adddiscrepancy_count = nil
+}
+
+// SetOperatorID sets the "operator_id" field.
+func (m *ReconciliationBillImportMutation) SetOperatorID(i int) {
+	m.operator_id = &i
+	m.addoperator_id = nil
+}
+
+// OperatorID returns the value of the "operator_id" field in the mutation.
+func (m *ReconciliationBillImportMutation) OperatorID() (r int, exists bool) {
+	v := m.operator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperatorID returns the old "operator_id" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldOperatorID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperatorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperatorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperatorID: %w", err)
+	}
+	return oldValue.OperatorID, nil
+}
+
+// AddOperatorID adds i to the "operator_id" field.
+func (m *ReconciliationBillImportMutation) AddOperatorID(i int) {
+	if m.addoperator_id != nil {
+		*m.addoperator_id += i
+	} else {
+		m.addoperator_id = &i
+	}
+}
+
+// AddedOperatorID returns the value that was added to the "operator_id" field in this mutation.
+func (m *ReconciliationBillImportMutation) AddedOperatorID() (r int, exists bool) {
+	v := m.addoperator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearOperatorID clears the value of the "operator_id" field.
+func (m *ReconciliationBillImportMutation) ClearOperatorID() {
+	m.operator_id = nil
+	m.addoperator_id = nil
+	m.clearedFields[reconciliationbillimport.FieldOperatorID] = struct{}{}
+}
+
+// OperatorIDCleared returns if the "operator_id" field was cleared in this mutation.
+func (m *ReconciliationBillImportMutation) OperatorIDCleared() bool {
+	_, ok := m.clearedFields[reconciliationbillimport.FieldOperatorID]
+	return ok
+}
+
+// ResetOperatorID resets all changes to the "operator_id" field.
+func (m *ReconciliationBillImportMutation) ResetOperatorID() {
+	m.operator_id = nil
+	m.addoperator_id = nil
+	delete(m.clearedFields, reconciliationbillimport.FieldOperatorID)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReconciliationBillImportMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReconciliationBillImportMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ReconciliationBillImport entity.
+// If the ReconciliationBillImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReconciliationBillImportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReconciliationBillImportMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the ReconciliationBillImportMutation builder.
+func (m *ReconciliationBillImportMutation) Where(ps ...predicate.ReconciliationBillImport) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReconciliationBillImportMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReconciliationBillImportMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ReconciliationBillImport, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReconciliationBillImportMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReconciliationBillImportMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ReconciliationBillImport).
+func (m *ReconciliationBillImportMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReconciliationBillImportMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.channel_account_id != nil {
+		fields = append(fields, reconciliationbillimport.FieldChannelAccountID)
+	}
+	if m.bill_date != nil {
+		fields = append(fields, reconciliationbillimport.FieldBillDate)
+	}
+	if m.file_digest != nil {
+		fields = append(fields, reconciliationbillimport.FieldFileDigest)
+	}
+	if m.row_count != nil {
+		fields = append(fields, reconciliationbillimport.FieldRowCount)
+	}
+	if m.discrepancy_count != nil {
+		fields = append(fields, reconciliationbillimport.FieldDiscrepancyCount)
+	}
+	if m.operator_id != nil {
+		fields = append(fields, reconciliationbillimport.FieldOperatorID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, reconciliationbillimport.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReconciliationBillImportMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		return m.ChannelAccountID()
+	case reconciliationbillimport.FieldBillDate:
+		return m.BillDate()
+	case reconciliationbillimport.FieldFileDigest:
+		return m.FileDigest()
+	case reconciliationbillimport.FieldRowCount:
+		return m.RowCount()
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		return m.DiscrepancyCount()
+	case reconciliationbillimport.FieldOperatorID:
+		return m.OperatorID()
+	case reconciliationbillimport.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReconciliationBillImportMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		return m.OldChannelAccountID(ctx)
+	case reconciliationbillimport.FieldBillDate:
+		return m.OldBillDate(ctx)
+	case reconciliationbillimport.FieldFileDigest:
+		return m.OldFileDigest(ctx)
+	case reconciliationbillimport.FieldRowCount:
+		return m.OldRowCount(ctx)
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		return m.OldDiscrepancyCount(ctx)
+	case reconciliationbillimport.FieldOperatorID:
+		return m.OldOperatorID(ctx)
+	case reconciliationbillimport.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ReconciliationBillImport field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReconciliationBillImportMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannelAccountID(v)
+		return nil
+	case reconciliationbillimport.FieldBillDate:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillDate(v)
+		return nil
+	case reconciliationbillimport.FieldFileDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileDigest(v)
+		return nil
+	case reconciliationbillimport.FieldRowCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRowCount(v)
+		return nil
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDiscrepancyCount(v)
+		return nil
+	case reconciliationbillimport.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperatorID(v)
+		return nil
+	case reconciliationbillimport.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReconciliationBillImport field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReconciliationBillImportMutation) AddedFields() []string {
+	var fields []string
+	if m.addchannel_account_id != nil {
+		fields = append(fields, reconciliationbillimport.FieldChannelAccountID)
+	}
+	if m.addrow_count != nil {
+		fields = append(fields, reconciliationbillimport.FieldRowCount)
+	}
+	if m.adddiscrepancy_count != nil {
+		fields = append(fields, reconciliationbillimport.FieldDiscrepancyCount)
+	}
+	if m.addoperator_id != nil {
+		fields = append(fields, reconciliationbillimport.FieldOperatorID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReconciliationBillImportMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		return m.AddedChannelAccountID()
+	case reconciliationbillimport.FieldRowCount:
+		return m.AddedRowCount()
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		return m.AddedDiscrepancyCount()
+	case reconciliationbillimport.FieldOperatorID:
+		return m.AddedOperatorID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReconciliationBillImportMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChannelAccountID(v)
+		return nil
+	case reconciliationbillimport.FieldRowCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRowCount(v)
+		return nil
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDiscrepancyCount(v)
+		return nil
+	case reconciliationbillimport.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOperatorID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReconciliationBillImport numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReconciliationBillImportMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(reconciliationbillimport.FieldOperatorID) {
+		fields = append(fields, reconciliationbillimport.FieldOperatorID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReconciliationBillImportMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReconciliationBillImportMutation) ClearField(name string) error {
+	switch name {
+	case reconciliationbillimport.FieldOperatorID:
+		m.ClearOperatorID()
+		return nil
+	}
+	return fmt.Errorf("unknown ReconciliationBillImport nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReconciliationBillImportMutation) ResetField(name string) error {
+	switch name {
+	case reconciliationbillimport.FieldChannelAccountID:
+		m.ResetChannelAccountID()
+		return nil
+	case reconciliationbillimport.FieldBillDate:
+		m.ResetBillDate()
+		return nil
+	case reconciliationbillimport.FieldFileDigest:
+		m.ResetFileDigest()
+		return nil
+	case reconciliationbillimport.FieldRowCount:
+		m.ResetRowCount()
+		return nil
+	case reconciliationbillimport.FieldDiscrepancyCount:
+		m.ResetDiscrepancyCount()
+		return nil
+	case reconciliationbillimport.FieldOperatorID:
+		m.ResetOperatorID()
+		return nil
+	case reconciliationbillimport.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ReconciliationBillImport field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReconciliationBillImportMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReconciliationBillImportMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReconciliationBillImportMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReconciliationBillImportMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReconciliationBillImportMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReconciliationBillImportMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReconciliationBillImportMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ReconciliationBillImport unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReconciliationBillImportMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ReconciliationBillImport edge %s", name)
 }
 
 // RefreshTokenMutation represents an operation that mutates the RefreshToken nodes in the graph.
@@ -13817,6 +19170,8 @@ type WebhookDeliveryMutation struct {
 	last_response_body  *string
 	last_error          *string
 	succeeded_at        *time.Time
+	claim_token         *string
+	claim_until         *time.Time
 	created_at          *time.Time
 	updated_at          *time.Time
 	clearedFields       map[string]struct{}
@@ -14687,6 +20042,104 @@ func (m *WebhookDeliveryMutation) ResetSucceededAt() {
 	delete(m.clearedFields, webhookdelivery.FieldSucceededAt)
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (m *WebhookDeliveryMutation) SetClaimToken(s string) {
+	m.claim_token = &s
+}
+
+// ClaimToken returns the value of the "claim_token" field in the mutation.
+func (m *WebhookDeliveryMutation) ClaimToken() (r string, exists bool) {
+	v := m.claim_token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimToken returns the old "claim_token" field's value of the WebhookDelivery entity.
+// If the WebhookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryMutation) OldClaimToken(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimToken: %w", err)
+	}
+	return oldValue.ClaimToken, nil
+}
+
+// ClearClaimToken clears the value of the "claim_token" field.
+func (m *WebhookDeliveryMutation) ClearClaimToken() {
+	m.claim_token = nil
+	m.clearedFields[webhookdelivery.FieldClaimToken] = struct{}{}
+}
+
+// ClaimTokenCleared returns if the "claim_token" field was cleared in this mutation.
+func (m *WebhookDeliveryMutation) ClaimTokenCleared() bool {
+	_, ok := m.clearedFields[webhookdelivery.FieldClaimToken]
+	return ok
+}
+
+// ResetClaimToken resets all changes to the "claim_token" field.
+func (m *WebhookDeliveryMutation) ResetClaimToken() {
+	m.claim_token = nil
+	delete(m.clearedFields, webhookdelivery.FieldClaimToken)
+}
+
+// SetClaimUntil sets the "claim_until" field.
+func (m *WebhookDeliveryMutation) SetClaimUntil(t time.Time) {
+	m.claim_until = &t
+}
+
+// ClaimUntil returns the value of the "claim_until" field in the mutation.
+func (m *WebhookDeliveryMutation) ClaimUntil() (r time.Time, exists bool) {
+	v := m.claim_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimUntil returns the old "claim_until" field's value of the WebhookDelivery entity.
+// If the WebhookDelivery object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryMutation) OldClaimUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimUntil: %w", err)
+	}
+	return oldValue.ClaimUntil, nil
+}
+
+// ClearClaimUntil clears the value of the "claim_until" field.
+func (m *WebhookDeliveryMutation) ClearClaimUntil() {
+	m.claim_until = nil
+	m.clearedFields[webhookdelivery.FieldClaimUntil] = struct{}{}
+}
+
+// ClaimUntilCleared returns if the "claim_until" field was cleared in this mutation.
+func (m *WebhookDeliveryMutation) ClaimUntilCleared() bool {
+	_, ok := m.clearedFields[webhookdelivery.FieldClaimUntil]
+	return ok
+}
+
+// ResetClaimUntil resets all changes to the "claim_until" field.
+func (m *WebhookDeliveryMutation) ResetClaimUntil() {
+	m.claim_until = nil
+	delete(m.clearedFields, webhookdelivery.FieldClaimUntil)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *WebhookDeliveryMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -14793,7 +20246,7 @@ func (m *WebhookDeliveryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WebhookDeliveryMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 21)
 	if m.delivery_no != nil {
 		fields = append(fields, webhookdelivery.FieldDeliveryNo)
 	}
@@ -14845,6 +20298,12 @@ func (m *WebhookDeliveryMutation) Fields() []string {
 	if m.succeeded_at != nil {
 		fields = append(fields, webhookdelivery.FieldSucceededAt)
 	}
+	if m.claim_token != nil {
+		fields = append(fields, webhookdelivery.FieldClaimToken)
+	}
+	if m.claim_until != nil {
+		fields = append(fields, webhookdelivery.FieldClaimUntil)
+	}
 	if m.created_at != nil {
 		fields = append(fields, webhookdelivery.FieldCreatedAt)
 	}
@@ -14893,6 +20352,10 @@ func (m *WebhookDeliveryMutation) Field(name string) (ent.Value, bool) {
 		return m.LastError()
 	case webhookdelivery.FieldSucceededAt:
 		return m.SucceededAt()
+	case webhookdelivery.FieldClaimToken:
+		return m.ClaimToken()
+	case webhookdelivery.FieldClaimUntil:
+		return m.ClaimUntil()
 	case webhookdelivery.FieldCreatedAt:
 		return m.CreatedAt()
 	case webhookdelivery.FieldUpdatedAt:
@@ -14940,6 +20403,10 @@ func (m *WebhookDeliveryMutation) OldField(ctx context.Context, name string) (en
 		return m.OldLastError(ctx)
 	case webhookdelivery.FieldSucceededAt:
 		return m.OldSucceededAt(ctx)
+	case webhookdelivery.FieldClaimToken:
+		return m.OldClaimToken(ctx)
+	case webhookdelivery.FieldClaimUntil:
+		return m.OldClaimUntil(ctx)
 	case webhookdelivery.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case webhookdelivery.FieldUpdatedAt:
@@ -15072,6 +20539,20 @@ func (m *WebhookDeliveryMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSucceededAt(v)
 		return nil
+	case webhookdelivery.FieldClaimToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimToken(v)
+		return nil
+	case webhookdelivery.FieldClaimUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimUntil(v)
+		return nil
 	case webhookdelivery.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -15176,6 +20657,12 @@ func (m *WebhookDeliveryMutation) ClearedFields() []string {
 	if m.FieldCleared(webhookdelivery.FieldSucceededAt) {
 		fields = append(fields, webhookdelivery.FieldSucceededAt)
 	}
+	if m.FieldCleared(webhookdelivery.FieldClaimToken) {
+		fields = append(fields, webhookdelivery.FieldClaimToken)
+	}
+	if m.FieldCleared(webhookdelivery.FieldClaimUntil) {
+		fields = append(fields, webhookdelivery.FieldClaimUntil)
+	}
 	return fields
 }
 
@@ -15210,6 +20697,12 @@ func (m *WebhookDeliveryMutation) ClearField(name string) error {
 		return nil
 	case webhookdelivery.FieldSucceededAt:
 		m.ClearSucceededAt()
+		return nil
+	case webhookdelivery.FieldClaimToken:
+		m.ClearClaimToken()
+		return nil
+	case webhookdelivery.FieldClaimUntil:
+		m.ClearClaimUntil()
 		return nil
 	}
 	return fmt.Errorf("unknown WebhookDelivery nullable field %s", name)
@@ -15270,6 +20763,12 @@ func (m *WebhookDeliveryMutation) ResetField(name string) error {
 	case webhookdelivery.FieldSucceededAt:
 		m.ResetSucceededAt()
 		return nil
+	case webhookdelivery.FieldClaimToken:
+		m.ResetClaimToken()
+		return nil
+	case webhookdelivery.FieldClaimUntil:
+		m.ResetClaimUntil()
+		return nil
 	case webhookdelivery.FieldCreatedAt:
 		m.ResetCreatedAt()
 		return nil
@@ -15326,6 +20825,1665 @@ func (m *WebhookDeliveryMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *WebhookDeliveryMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown WebhookDelivery edge %s", name)
+}
+
+// WebhookDeliveryReplayMutation represents an operation that mutates the WebhookDeliveryReplay nodes in the graph.
+type WebhookDeliveryReplayMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *int
+	webhook_delivery_id    *int
+	addwebhook_delivery_id *int
+	operator_id            *int
+	addoperator_id         *int
+	operation_id           *string
+	reason                 *string
+	previous_result        *map[string]interface{}
+	status                 *string
+	last_status_code       *int
+	addlast_status_code    *int
+	last_response_body     *string
+	last_error             *string
+	completed_at           *time.Time
+	created_at             *time.Time
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*WebhookDeliveryReplay, error)
+	predicates             []predicate.WebhookDeliveryReplay
+}
+
+var _ ent.Mutation = (*WebhookDeliveryReplayMutation)(nil)
+
+// webhookdeliveryreplayOption allows management of the mutation configuration using functional options.
+type webhookdeliveryreplayOption func(*WebhookDeliveryReplayMutation)
+
+// newWebhookDeliveryReplayMutation creates new mutation for the WebhookDeliveryReplay entity.
+func newWebhookDeliveryReplayMutation(c config, op Op, opts ...webhookdeliveryreplayOption) *WebhookDeliveryReplayMutation {
+	m := &WebhookDeliveryReplayMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWebhookDeliveryReplay,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWebhookDeliveryReplayID sets the ID field of the mutation.
+func withWebhookDeliveryReplayID(id int) webhookdeliveryreplayOption {
+	return func(m *WebhookDeliveryReplayMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *WebhookDeliveryReplay
+		)
+		m.oldValue = func(ctx context.Context) (*WebhookDeliveryReplay, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().WebhookDeliveryReplay.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWebhookDeliveryReplay sets the old WebhookDeliveryReplay of the mutation.
+func withWebhookDeliveryReplay(node *WebhookDeliveryReplay) webhookdeliveryreplayOption {
+	return func(m *WebhookDeliveryReplayMutation) {
+		m.oldValue = func(context.Context) (*WebhookDeliveryReplay, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WebhookDeliveryReplayMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WebhookDeliveryReplayMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WebhookDeliveryReplayMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WebhookDeliveryReplayMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().WebhookDeliveryReplay.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetWebhookDeliveryID sets the "webhook_delivery_id" field.
+func (m *WebhookDeliveryReplayMutation) SetWebhookDeliveryID(i int) {
+	m.webhook_delivery_id = &i
+	m.addwebhook_delivery_id = nil
+}
+
+// WebhookDeliveryID returns the value of the "webhook_delivery_id" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) WebhookDeliveryID() (r int, exists bool) {
+	v := m.webhook_delivery_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWebhookDeliveryID returns the old "webhook_delivery_id" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldWebhookDeliveryID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWebhookDeliveryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWebhookDeliveryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWebhookDeliveryID: %w", err)
+	}
+	return oldValue.WebhookDeliveryID, nil
+}
+
+// AddWebhookDeliveryID adds i to the "webhook_delivery_id" field.
+func (m *WebhookDeliveryReplayMutation) AddWebhookDeliveryID(i int) {
+	if m.addwebhook_delivery_id != nil {
+		*m.addwebhook_delivery_id += i
+	} else {
+		m.addwebhook_delivery_id = &i
+	}
+}
+
+// AddedWebhookDeliveryID returns the value that was added to the "webhook_delivery_id" field in this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedWebhookDeliveryID() (r int, exists bool) {
+	v := m.addwebhook_delivery_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWebhookDeliveryID resets all changes to the "webhook_delivery_id" field.
+func (m *WebhookDeliveryReplayMutation) ResetWebhookDeliveryID() {
+	m.webhook_delivery_id = nil
+	m.addwebhook_delivery_id = nil
+}
+
+// SetOperatorID sets the "operator_id" field.
+func (m *WebhookDeliveryReplayMutation) SetOperatorID(i int) {
+	m.operator_id = &i
+	m.addoperator_id = nil
+}
+
+// OperatorID returns the value of the "operator_id" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) OperatorID() (r int, exists bool) {
+	v := m.operator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperatorID returns the old "operator_id" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldOperatorID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperatorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperatorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperatorID: %w", err)
+	}
+	return oldValue.OperatorID, nil
+}
+
+// AddOperatorID adds i to the "operator_id" field.
+func (m *WebhookDeliveryReplayMutation) AddOperatorID(i int) {
+	if m.addoperator_id != nil {
+		*m.addoperator_id += i
+	} else {
+		m.addoperator_id = &i
+	}
+}
+
+// AddedOperatorID returns the value that was added to the "operator_id" field in this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedOperatorID() (r int, exists bool) {
+	v := m.addoperator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOperatorID resets all changes to the "operator_id" field.
+func (m *WebhookDeliveryReplayMutation) ResetOperatorID() {
+	m.operator_id = nil
+	m.addoperator_id = nil
+}
+
+// SetOperationID sets the "operation_id" field.
+func (m *WebhookDeliveryReplayMutation) SetOperationID(s string) {
+	m.operation_id = &s
+}
+
+// OperationID returns the value of the "operation_id" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) OperationID() (r string, exists bool) {
+	v := m.operation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperationID returns the old "operation_id" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldOperationID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperationID: %w", err)
+	}
+	return oldValue.OperationID, nil
+}
+
+// ResetOperationID resets all changes to the "operation_id" field.
+func (m *WebhookDeliveryReplayMutation) ResetOperationID() {
+	m.operation_id = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *WebhookDeliveryReplayMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *WebhookDeliveryReplayMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetPreviousResult sets the "previous_result" field.
+func (m *WebhookDeliveryReplayMutation) SetPreviousResult(value map[string]interface{}) {
+	m.previous_result = &value
+}
+
+// PreviousResult returns the value of the "previous_result" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) PreviousResult() (r map[string]interface{}, exists bool) {
+	v := m.previous_result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreviousResult returns the old "previous_result" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldPreviousResult(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreviousResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreviousResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreviousResult: %w", err)
+	}
+	return oldValue.PreviousResult, nil
+}
+
+// ResetPreviousResult resets all changes to the "previous_result" field.
+func (m *WebhookDeliveryReplayMutation) ResetPreviousResult() {
+	m.previous_result = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *WebhookDeliveryReplayMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *WebhookDeliveryReplayMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetLastStatusCode sets the "last_status_code" field.
+func (m *WebhookDeliveryReplayMutation) SetLastStatusCode(i int) {
+	m.last_status_code = &i
+	m.addlast_status_code = nil
+}
+
+// LastStatusCode returns the value of the "last_status_code" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) LastStatusCode() (r int, exists bool) {
+	v := m.last_status_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastStatusCode returns the old "last_status_code" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldLastStatusCode(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastStatusCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastStatusCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastStatusCode: %w", err)
+	}
+	return oldValue.LastStatusCode, nil
+}
+
+// AddLastStatusCode adds i to the "last_status_code" field.
+func (m *WebhookDeliveryReplayMutation) AddLastStatusCode(i int) {
+	if m.addlast_status_code != nil {
+		*m.addlast_status_code += i
+	} else {
+		m.addlast_status_code = &i
+	}
+}
+
+// AddedLastStatusCode returns the value that was added to the "last_status_code" field in this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedLastStatusCode() (r int, exists bool) {
+	v := m.addlast_status_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLastStatusCode clears the value of the "last_status_code" field.
+func (m *WebhookDeliveryReplayMutation) ClearLastStatusCode() {
+	m.last_status_code = nil
+	m.addlast_status_code = nil
+	m.clearedFields[webhookdeliveryreplay.FieldLastStatusCode] = struct{}{}
+}
+
+// LastStatusCodeCleared returns if the "last_status_code" field was cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) LastStatusCodeCleared() bool {
+	_, ok := m.clearedFields[webhookdeliveryreplay.FieldLastStatusCode]
+	return ok
+}
+
+// ResetLastStatusCode resets all changes to the "last_status_code" field.
+func (m *WebhookDeliveryReplayMutation) ResetLastStatusCode() {
+	m.last_status_code = nil
+	m.addlast_status_code = nil
+	delete(m.clearedFields, webhookdeliveryreplay.FieldLastStatusCode)
+}
+
+// SetLastResponseBody sets the "last_response_body" field.
+func (m *WebhookDeliveryReplayMutation) SetLastResponseBody(s string) {
+	m.last_response_body = &s
+}
+
+// LastResponseBody returns the value of the "last_response_body" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) LastResponseBody() (r string, exists bool) {
+	v := m.last_response_body
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastResponseBody returns the old "last_response_body" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldLastResponseBody(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastResponseBody is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastResponseBody requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastResponseBody: %w", err)
+	}
+	return oldValue.LastResponseBody, nil
+}
+
+// ClearLastResponseBody clears the value of the "last_response_body" field.
+func (m *WebhookDeliveryReplayMutation) ClearLastResponseBody() {
+	m.last_response_body = nil
+	m.clearedFields[webhookdeliveryreplay.FieldLastResponseBody] = struct{}{}
+}
+
+// LastResponseBodyCleared returns if the "last_response_body" field was cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) LastResponseBodyCleared() bool {
+	_, ok := m.clearedFields[webhookdeliveryreplay.FieldLastResponseBody]
+	return ok
+}
+
+// ResetLastResponseBody resets all changes to the "last_response_body" field.
+func (m *WebhookDeliveryReplayMutation) ResetLastResponseBody() {
+	m.last_response_body = nil
+	delete(m.clearedFields, webhookdeliveryreplay.FieldLastResponseBody)
+}
+
+// SetLastError sets the "last_error" field.
+func (m *WebhookDeliveryReplayMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ClearLastError clears the value of the "last_error" field.
+func (m *WebhookDeliveryReplayMutation) ClearLastError() {
+	m.last_error = nil
+	m.clearedFields[webhookdeliveryreplay.FieldLastError] = struct{}{}
+}
+
+// LastErrorCleared returns if the "last_error" field was cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) LastErrorCleared() bool {
+	_, ok := m.clearedFields[webhookdeliveryreplay.FieldLastError]
+	return ok
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *WebhookDeliveryReplayMutation) ResetLastError() {
+	m.last_error = nil
+	delete(m.clearedFields, webhookdeliveryreplay.FieldLastError)
+}
+
+// SetCompletedAt sets the "completed_at" field.
+func (m *WebhookDeliveryReplayMutation) SetCompletedAt(t time.Time) {
+	m.completed_at = &t
+}
+
+// CompletedAt returns the value of the "completed_at" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) CompletedAt() (r time.Time, exists bool) {
+	v := m.completed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedAt returns the old "completed_at" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
+	}
+	return oldValue.CompletedAt, nil
+}
+
+// ClearCompletedAt clears the value of the "completed_at" field.
+func (m *WebhookDeliveryReplayMutation) ClearCompletedAt() {
+	m.completed_at = nil
+	m.clearedFields[webhookdeliveryreplay.FieldCompletedAt] = struct{}{}
+}
+
+// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) CompletedAtCleared() bool {
+	_, ok := m.clearedFields[webhookdeliveryreplay.FieldCompletedAt]
+	return ok
+}
+
+// ResetCompletedAt resets all changes to the "completed_at" field.
+func (m *WebhookDeliveryReplayMutation) ResetCompletedAt() {
+	m.completed_at = nil
+	delete(m.clearedFields, webhookdeliveryreplay.FieldCompletedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *WebhookDeliveryReplayMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *WebhookDeliveryReplayMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the WebhookDeliveryReplay entity.
+// If the WebhookDeliveryReplay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryReplayMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *WebhookDeliveryReplayMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the WebhookDeliveryReplayMutation builder.
+func (m *WebhookDeliveryReplayMutation) Where(ps ...predicate.WebhookDeliveryReplay) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WebhookDeliveryReplayMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WebhookDeliveryReplayMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.WebhookDeliveryReplay, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WebhookDeliveryReplayMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WebhookDeliveryReplayMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (WebhookDeliveryReplay).
+func (m *WebhookDeliveryReplayMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WebhookDeliveryReplayMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.webhook_delivery_id != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldWebhookDeliveryID)
+	}
+	if m.operator_id != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldOperatorID)
+	}
+	if m.operation_id != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldOperationID)
+	}
+	if m.reason != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldReason)
+	}
+	if m.previous_result != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldPreviousResult)
+	}
+	if m.status != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldStatus)
+	}
+	if m.last_status_code != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldLastStatusCode)
+	}
+	if m.last_response_body != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldLastResponseBody)
+	}
+	if m.last_error != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldLastError)
+	}
+	if m.completed_at != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldCompletedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WebhookDeliveryReplayMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		return m.WebhookDeliveryID()
+	case webhookdeliveryreplay.FieldOperatorID:
+		return m.OperatorID()
+	case webhookdeliveryreplay.FieldOperationID:
+		return m.OperationID()
+	case webhookdeliveryreplay.FieldReason:
+		return m.Reason()
+	case webhookdeliveryreplay.FieldPreviousResult:
+		return m.PreviousResult()
+	case webhookdeliveryreplay.FieldStatus:
+		return m.Status()
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		return m.LastStatusCode()
+	case webhookdeliveryreplay.FieldLastResponseBody:
+		return m.LastResponseBody()
+	case webhookdeliveryreplay.FieldLastError:
+		return m.LastError()
+	case webhookdeliveryreplay.FieldCompletedAt:
+		return m.CompletedAt()
+	case webhookdeliveryreplay.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WebhookDeliveryReplayMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		return m.OldWebhookDeliveryID(ctx)
+	case webhookdeliveryreplay.FieldOperatorID:
+		return m.OldOperatorID(ctx)
+	case webhookdeliveryreplay.FieldOperationID:
+		return m.OldOperationID(ctx)
+	case webhookdeliveryreplay.FieldReason:
+		return m.OldReason(ctx)
+	case webhookdeliveryreplay.FieldPreviousResult:
+		return m.OldPreviousResult(ctx)
+	case webhookdeliveryreplay.FieldStatus:
+		return m.OldStatus(ctx)
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		return m.OldLastStatusCode(ctx)
+	case webhookdeliveryreplay.FieldLastResponseBody:
+		return m.OldLastResponseBody(ctx)
+	case webhookdeliveryreplay.FieldLastError:
+		return m.OldLastError(ctx)
+	case webhookdeliveryreplay.FieldCompletedAt:
+		return m.OldCompletedAt(ctx)
+	case webhookdeliveryreplay.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown WebhookDeliveryReplay field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WebhookDeliveryReplayMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWebhookDeliveryID(v)
+		return nil
+	case webhookdeliveryreplay.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperatorID(v)
+		return nil
+	case webhookdeliveryreplay.FieldOperationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperationID(v)
+		return nil
+	case webhookdeliveryreplay.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case webhookdeliveryreplay.FieldPreviousResult:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreviousResult(v)
+		return nil
+	case webhookdeliveryreplay.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastStatusCode(v)
+		return nil
+	case webhookdeliveryreplay.FieldLastResponseBody:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastResponseBody(v)
+		return nil
+	case webhookdeliveryreplay.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case webhookdeliveryreplay.FieldCompletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedAt(v)
+		return nil
+	case webhookdeliveryreplay.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryReplay field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedFields() []string {
+	var fields []string
+	if m.addwebhook_delivery_id != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldWebhookDeliveryID)
+	}
+	if m.addoperator_id != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldOperatorID)
+	}
+	if m.addlast_status_code != nil {
+		fields = append(fields, webhookdeliveryreplay.FieldLastStatusCode)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WebhookDeliveryReplayMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		return m.AddedWebhookDeliveryID()
+	case webhookdeliveryreplay.FieldOperatorID:
+		return m.AddedOperatorID()
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		return m.AddedLastStatusCode()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WebhookDeliveryReplayMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWebhookDeliveryID(v)
+		return nil
+	case webhookdeliveryreplay.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOperatorID(v)
+		return nil
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLastStatusCode(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryReplay numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WebhookDeliveryReplayMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(webhookdeliveryreplay.FieldLastStatusCode) {
+		fields = append(fields, webhookdeliveryreplay.FieldLastStatusCode)
+	}
+	if m.FieldCleared(webhookdeliveryreplay.FieldLastResponseBody) {
+		fields = append(fields, webhookdeliveryreplay.FieldLastResponseBody)
+	}
+	if m.FieldCleared(webhookdeliveryreplay.FieldLastError) {
+		fields = append(fields, webhookdeliveryreplay.FieldLastError)
+	}
+	if m.FieldCleared(webhookdeliveryreplay.FieldCompletedAt) {
+		fields = append(fields, webhookdeliveryreplay.FieldCompletedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WebhookDeliveryReplayMutation) ClearField(name string) error {
+	switch name {
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		m.ClearLastStatusCode()
+		return nil
+	case webhookdeliveryreplay.FieldLastResponseBody:
+		m.ClearLastResponseBody()
+		return nil
+	case webhookdeliveryreplay.FieldLastError:
+		m.ClearLastError()
+		return nil
+	case webhookdeliveryreplay.FieldCompletedAt:
+		m.ClearCompletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryReplay nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WebhookDeliveryReplayMutation) ResetField(name string) error {
+	switch name {
+	case webhookdeliveryreplay.FieldWebhookDeliveryID:
+		m.ResetWebhookDeliveryID()
+		return nil
+	case webhookdeliveryreplay.FieldOperatorID:
+		m.ResetOperatorID()
+		return nil
+	case webhookdeliveryreplay.FieldOperationID:
+		m.ResetOperationID()
+		return nil
+	case webhookdeliveryreplay.FieldReason:
+		m.ResetReason()
+		return nil
+	case webhookdeliveryreplay.FieldPreviousResult:
+		m.ResetPreviousResult()
+		return nil
+	case webhookdeliveryreplay.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case webhookdeliveryreplay.FieldLastStatusCode:
+		m.ResetLastStatusCode()
+		return nil
+	case webhookdeliveryreplay.FieldLastResponseBody:
+		m.ResetLastResponseBody()
+		return nil
+	case webhookdeliveryreplay.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case webhookdeliveryreplay.FieldCompletedAt:
+		m.ResetCompletedAt()
+		return nil
+	case webhookdeliveryreplay.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryReplay field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WebhookDeliveryReplayMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WebhookDeliveryReplayMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WebhookDeliveryReplayMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WebhookDeliveryReplayMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WebhookDeliveryReplayMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown WebhookDeliveryReplay unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WebhookDeliveryReplayMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown WebhookDeliveryReplay edge %s", name)
+}
+
+// WebhookDeliveryRetryMutation represents an operation that mutates the WebhookDeliveryRetry nodes in the graph.
+type WebhookDeliveryRetryMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *int
+	webhook_delivery_id    *int
+	addwebhook_delivery_id *int
+	operator_id            *int
+	addoperator_id         *int
+	reason                 *string
+	previous_result        *map[string]interface{}
+	created_at             *time.Time
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*WebhookDeliveryRetry, error)
+	predicates             []predicate.WebhookDeliveryRetry
+}
+
+var _ ent.Mutation = (*WebhookDeliveryRetryMutation)(nil)
+
+// webhookdeliveryretryOption allows management of the mutation configuration using functional options.
+type webhookdeliveryretryOption func(*WebhookDeliveryRetryMutation)
+
+// newWebhookDeliveryRetryMutation creates new mutation for the WebhookDeliveryRetry entity.
+func newWebhookDeliveryRetryMutation(c config, op Op, opts ...webhookdeliveryretryOption) *WebhookDeliveryRetryMutation {
+	m := &WebhookDeliveryRetryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWebhookDeliveryRetry,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWebhookDeliveryRetryID sets the ID field of the mutation.
+func withWebhookDeliveryRetryID(id int) webhookdeliveryretryOption {
+	return func(m *WebhookDeliveryRetryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *WebhookDeliveryRetry
+		)
+		m.oldValue = func(ctx context.Context) (*WebhookDeliveryRetry, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().WebhookDeliveryRetry.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWebhookDeliveryRetry sets the old WebhookDeliveryRetry of the mutation.
+func withWebhookDeliveryRetry(node *WebhookDeliveryRetry) webhookdeliveryretryOption {
+	return func(m *WebhookDeliveryRetryMutation) {
+		m.oldValue = func(context.Context) (*WebhookDeliveryRetry, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WebhookDeliveryRetryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WebhookDeliveryRetryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WebhookDeliveryRetryMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WebhookDeliveryRetryMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().WebhookDeliveryRetry.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetWebhookDeliveryID sets the "webhook_delivery_id" field.
+func (m *WebhookDeliveryRetryMutation) SetWebhookDeliveryID(i int) {
+	m.webhook_delivery_id = &i
+	m.addwebhook_delivery_id = nil
+}
+
+// WebhookDeliveryID returns the value of the "webhook_delivery_id" field in the mutation.
+func (m *WebhookDeliveryRetryMutation) WebhookDeliveryID() (r int, exists bool) {
+	v := m.webhook_delivery_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWebhookDeliveryID returns the old "webhook_delivery_id" field's value of the WebhookDeliveryRetry entity.
+// If the WebhookDeliveryRetry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryRetryMutation) OldWebhookDeliveryID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWebhookDeliveryID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWebhookDeliveryID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWebhookDeliveryID: %w", err)
+	}
+	return oldValue.WebhookDeliveryID, nil
+}
+
+// AddWebhookDeliveryID adds i to the "webhook_delivery_id" field.
+func (m *WebhookDeliveryRetryMutation) AddWebhookDeliveryID(i int) {
+	if m.addwebhook_delivery_id != nil {
+		*m.addwebhook_delivery_id += i
+	} else {
+		m.addwebhook_delivery_id = &i
+	}
+}
+
+// AddedWebhookDeliveryID returns the value that was added to the "webhook_delivery_id" field in this mutation.
+func (m *WebhookDeliveryRetryMutation) AddedWebhookDeliveryID() (r int, exists bool) {
+	v := m.addwebhook_delivery_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWebhookDeliveryID resets all changes to the "webhook_delivery_id" field.
+func (m *WebhookDeliveryRetryMutation) ResetWebhookDeliveryID() {
+	m.webhook_delivery_id = nil
+	m.addwebhook_delivery_id = nil
+}
+
+// SetOperatorID sets the "operator_id" field.
+func (m *WebhookDeliveryRetryMutation) SetOperatorID(i int) {
+	m.operator_id = &i
+	m.addoperator_id = nil
+}
+
+// OperatorID returns the value of the "operator_id" field in the mutation.
+func (m *WebhookDeliveryRetryMutation) OperatorID() (r int, exists bool) {
+	v := m.operator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOperatorID returns the old "operator_id" field's value of the WebhookDeliveryRetry entity.
+// If the WebhookDeliveryRetry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryRetryMutation) OldOperatorID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOperatorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOperatorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOperatorID: %w", err)
+	}
+	return oldValue.OperatorID, nil
+}
+
+// AddOperatorID adds i to the "operator_id" field.
+func (m *WebhookDeliveryRetryMutation) AddOperatorID(i int) {
+	if m.addoperator_id != nil {
+		*m.addoperator_id += i
+	} else {
+		m.addoperator_id = &i
+	}
+}
+
+// AddedOperatorID returns the value that was added to the "operator_id" field in this mutation.
+func (m *WebhookDeliveryRetryMutation) AddedOperatorID() (r int, exists bool) {
+	v := m.addoperator_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOperatorID resets all changes to the "operator_id" field.
+func (m *WebhookDeliveryRetryMutation) ResetOperatorID() {
+	m.operator_id = nil
+	m.addoperator_id = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *WebhookDeliveryRetryMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *WebhookDeliveryRetryMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the WebhookDeliveryRetry entity.
+// If the WebhookDeliveryRetry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryRetryMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *WebhookDeliveryRetryMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetPreviousResult sets the "previous_result" field.
+func (m *WebhookDeliveryRetryMutation) SetPreviousResult(value map[string]interface{}) {
+	m.previous_result = &value
+}
+
+// PreviousResult returns the value of the "previous_result" field in the mutation.
+func (m *WebhookDeliveryRetryMutation) PreviousResult() (r map[string]interface{}, exists bool) {
+	v := m.previous_result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreviousResult returns the old "previous_result" field's value of the WebhookDeliveryRetry entity.
+// If the WebhookDeliveryRetry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryRetryMutation) OldPreviousResult(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreviousResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreviousResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreviousResult: %w", err)
+	}
+	return oldValue.PreviousResult, nil
+}
+
+// ResetPreviousResult resets all changes to the "previous_result" field.
+func (m *WebhookDeliveryRetryMutation) ResetPreviousResult() {
+	m.previous_result = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *WebhookDeliveryRetryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *WebhookDeliveryRetryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the WebhookDeliveryRetry entity.
+// If the WebhookDeliveryRetry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookDeliveryRetryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *WebhookDeliveryRetryMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the WebhookDeliveryRetryMutation builder.
+func (m *WebhookDeliveryRetryMutation) Where(ps ...predicate.WebhookDeliveryRetry) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WebhookDeliveryRetryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WebhookDeliveryRetryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.WebhookDeliveryRetry, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WebhookDeliveryRetryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WebhookDeliveryRetryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (WebhookDeliveryRetry).
+func (m *WebhookDeliveryRetryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WebhookDeliveryRetryMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.webhook_delivery_id != nil {
+		fields = append(fields, webhookdeliveryretry.FieldWebhookDeliveryID)
+	}
+	if m.operator_id != nil {
+		fields = append(fields, webhookdeliveryretry.FieldOperatorID)
+	}
+	if m.reason != nil {
+		fields = append(fields, webhookdeliveryretry.FieldReason)
+	}
+	if m.previous_result != nil {
+		fields = append(fields, webhookdeliveryretry.FieldPreviousResult)
+	}
+	if m.created_at != nil {
+		fields = append(fields, webhookdeliveryretry.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WebhookDeliveryRetryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		return m.WebhookDeliveryID()
+	case webhookdeliveryretry.FieldOperatorID:
+		return m.OperatorID()
+	case webhookdeliveryretry.FieldReason:
+		return m.Reason()
+	case webhookdeliveryretry.FieldPreviousResult:
+		return m.PreviousResult()
+	case webhookdeliveryretry.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WebhookDeliveryRetryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		return m.OldWebhookDeliveryID(ctx)
+	case webhookdeliveryretry.FieldOperatorID:
+		return m.OldOperatorID(ctx)
+	case webhookdeliveryretry.FieldReason:
+		return m.OldReason(ctx)
+	case webhookdeliveryretry.FieldPreviousResult:
+		return m.OldPreviousResult(ctx)
+	case webhookdeliveryretry.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown WebhookDeliveryRetry field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WebhookDeliveryRetryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWebhookDeliveryID(v)
+		return nil
+	case webhookdeliveryretry.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOperatorID(v)
+		return nil
+	case webhookdeliveryretry.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case webhookdeliveryretry.FieldPreviousResult:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreviousResult(v)
+		return nil
+	case webhookdeliveryretry.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryRetry field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WebhookDeliveryRetryMutation) AddedFields() []string {
+	var fields []string
+	if m.addwebhook_delivery_id != nil {
+		fields = append(fields, webhookdeliveryretry.FieldWebhookDeliveryID)
+	}
+	if m.addoperator_id != nil {
+		fields = append(fields, webhookdeliveryretry.FieldOperatorID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WebhookDeliveryRetryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		return m.AddedWebhookDeliveryID()
+	case webhookdeliveryretry.FieldOperatorID:
+		return m.AddedOperatorID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WebhookDeliveryRetryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWebhookDeliveryID(v)
+		return nil
+	case webhookdeliveryretry.FieldOperatorID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOperatorID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryRetry numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WebhookDeliveryRetryMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WebhookDeliveryRetryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WebhookDeliveryRetryMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown WebhookDeliveryRetry nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WebhookDeliveryRetryMutation) ResetField(name string) error {
+	switch name {
+	case webhookdeliveryretry.FieldWebhookDeliveryID:
+		m.ResetWebhookDeliveryID()
+		return nil
+	case webhookdeliveryretry.FieldOperatorID:
+		m.ResetOperatorID()
+		return nil
+	case webhookdeliveryretry.FieldReason:
+		m.ResetReason()
+		return nil
+	case webhookdeliveryretry.FieldPreviousResult:
+		m.ResetPreviousResult()
+		return nil
+	case webhookdeliveryretry.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown WebhookDeliveryRetry field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WebhookDeliveryRetryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WebhookDeliveryRetryMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WebhookDeliveryRetryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WebhookDeliveryRetryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WebhookDeliveryRetryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WebhookDeliveryRetryMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WebhookDeliveryRetryMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown WebhookDeliveryRetry unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WebhookDeliveryRetryMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown WebhookDeliveryRetry edge %s", name)
 }
 
 // WebhookEventMutation represents an operation that mutates the WebhookEvent nodes in the graph.

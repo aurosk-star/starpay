@@ -38,6 +38,18 @@ export type MonitoringOverview = {
   redis: ComponentStatus;
   queues: QueueStatus[];
   runtime: RuntimeStatus;
+  recovery?: {
+    accounts: {
+      channel_account_id: number | null;
+      open_discrepancies: number;
+      overdue_discrepancies: number;
+      manual_close_checks: number;
+    }[];
+    failed_webhooks: number;
+    expired_webhook_leases: number;
+    oldest_pending_webhook_at?: string | null;
+    error?: string;
+  };
 };
 
 export function getMonitoringOverview(accessToken: string) {

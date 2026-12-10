@@ -32,6 +32,8 @@ import { useAuthStore } from "@/features/auth/store";
 import { APIError } from "@/lib/api";
 import { formatDateTime } from "@/lib/date";
 import { listReconciliations, retryReconciliation } from "./api";
+import { BillImportPanel } from "./bill-import-panel";
+import { CloseChecksPanel } from "./close-checks-panel";
 import type { PaymentReconciliation } from "./types";
 const Table = createDataTable<PaymentReconciliation>();
 const defaults = { status: "all", channel: "all", gateway_order_no: "" };
@@ -173,6 +175,8 @@ export function ReconciliationsPage() {
             </Button>
           }
         />
+        <CloseChecksPanel />
+        <BillImportPanel />
         <Card>
           <CardHeader>
             <CardTitle>{t("reconciliations.filters")}</CardTitle>

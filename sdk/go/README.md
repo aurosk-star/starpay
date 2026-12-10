@@ -119,7 +119,7 @@ case "order.expired":
 w.WriteHeader(http.StatusOK)
 ```
 
-`ParseWebhookRequest` 默认拒绝与当前时间相差超过 5 分钟的请求。业务系统还必须使用 `event.EventID` 做事件幂等；`event.DeliveryNo` 可用于排查单次投递，`event.Timestamp` 是签名时间戳。
+`ParseWebhookRequest` 默认拒绝与当前时间相差超过 5 分钟的请求。业务系统还必须使用 `event.EventID` 做事件幂等。将事件接收记录和订单/退款变更放入同一个数据库事务，事务提交后返回 HTTP `2xx`。重复收到已提交的 `EventID` 时直接返回 `2xx`，不重复执行业务。`event.DeliveryNo` 用于排查投递，`event.Timestamp` 是签名时间戳。
 
 ### Webhook 事件说明
 

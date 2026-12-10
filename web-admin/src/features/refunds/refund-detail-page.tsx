@@ -83,7 +83,7 @@ export function RefundDetailPage() {
           actions={
             <Button
               variant="outline"
-              disabled={item.status === "succeeded"}
+              disabled={item.status !== "pending" || Boolean(item.next_attempt_at)}
               onClick={() => void retry()}
             >
               <RotateCcw data-icon="inline-start" />

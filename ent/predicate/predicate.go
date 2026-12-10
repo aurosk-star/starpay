@@ -18,11 +18,23 @@ type ChannelAccount func(*sql.Selector)
 // GatewayConfig is the predicate function for gatewayconfig builders.
 type GatewayConfig func(*sql.Selector)
 
+// PaymentCloseCheck is the predicate function for paymentclosecheck builders.
+type PaymentCloseCheck func(*sql.Selector)
+
+// PaymentDiscrepancy is the predicate function for paymentdiscrepancy builders.
+type PaymentDiscrepancy func(*sql.Selector)
+
+// PaymentDiscrepancyAction is the predicate function for paymentdiscrepancyaction builders.
+type PaymentDiscrepancyAction func(*sql.Selector)
+
 // PaymentOrder is the predicate function for paymentorder builders.
 type PaymentOrder func(*sql.Selector)
 
 // PaymentReconciliation is the predicate function for paymentreconciliation builders.
 type PaymentReconciliation func(*sql.Selector)
+
+// ReconciliationBillImport is the predicate function for reconciliationbillimport builders.
+type ReconciliationBillImport func(*sql.Selector)
 
 // RefreshToken is the predicate function for refreshtoken builders.
 type RefreshToken func(*sql.Selector)
@@ -44,6 +56,12 @@ type User func(*sql.Selector)
 
 // WebhookDelivery is the predicate function for webhookdelivery builders.
 type WebhookDelivery func(*sql.Selector)
+
+// WebhookDeliveryReplay is the predicate function for webhookdeliveryreplay builders.
+type WebhookDeliveryReplay func(*sql.Selector)
+
+// WebhookDeliveryRetry is the predicate function for webhookdeliveryretry builders.
+type WebhookDeliveryRetry func(*sql.Selector)
 
 // WebhookEvent is the predicate function for webhookevent builders.
 type WebhookEvent func(*sql.Selector)

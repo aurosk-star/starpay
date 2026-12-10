@@ -16,6 +16,7 @@ import (
 	apprepo "payment-gateway/internal/domain/apps/repository"
 	orderrepo "payment-gateway/internal/domain/orders/repository"
 	paymentsvc "payment-gateway/internal/domain/payments/service"
+	reconciliationrepo "payment-gateway/internal/domain/reconciliations/repository"
 	webhooksvc "payment-gateway/internal/domain/webhooks/service"
 )
 
@@ -48,6 +49,11 @@ type Service struct {
 	now                     func() time.Time
 	defaultOrderTTL         time.Duration
 	defaultOrderTTLResolver func(context.Context) (time.Duration, error)
+	closeCheckEnqueuer      CloseCheckEnqueuer
+}
+
+type CloseCheckEnqueuer interface {
+	EnqueuePaymentCloseCheck(context.Context, int) error
 }
 
 type Option func(*Service)
@@ -82,6 +88,10 @@ func WithExpirationEnqueuer(enqueuer ExpirationEnqueuer) Option {
 	return func(s *Service) {
 		s.enqueuer = enqueuer
 	}
+}
+
+func WithCloseCheckEnqueuer(enqueuer CloseCheckEnqueuer) Option {
+	return func(s *Service) { s.closeCheckEnqueuer = enqueuer }
 }
 
 func New(client *ent.Client, opts ...Option) Service {
@@ -415,9 +425,6 @@ func (s Service) CloseOrderForApp(ctx context.Context, appID string, gatewayOrde
 }
 
 func (s Service) closeOrderWithEvent(ctx context.Context, id int, closeSource string) (*ent.PaymentOrder, error) {
-	if s.webhooks.IsZero() {
-		return s.closeOrderWithoutEvent(ctx, id)
-	}
 	tx, err := s.client.Tx(ctx)
 	if err != nil {
 		return nil, err
@@ -434,27 +441,51 @@ func (s Service) closeOrderWithEvent(ctx context.Context, id int, closeSource st
 	if err != nil {
 		return rollback(err)
 	}
-	event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordOrderClosed(ctx, closed, closeSource)
+	closeCheckID, err := scheduleCloseCheck(ctx, tx.Client(), closed, closeSource, s.now())
 	if err != nil {
 		return rollback(err)
 	}
-	eventID := event.ID
+	var eventID int
+	if !s.webhooks.IsZero() && closeSource != "provider" {
+		event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordOrderClosed(ctx, closed, closeSource)
+		if err != nil {
+			return rollback(err)
+		}
+		eventID = event.ID
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	closed.Unwrap()
-	if err := s.webhooks.EnqueueEventDelivery(ctx, eventID); err != nil {
-		slog.Warn("enqueue order closed webhook delivery", "order_id", id, "event_id", eventID, "error", err)
+	if eventID > 0 {
+		if err := s.webhooks.EnqueueEventDelivery(ctx, eventID); err != nil {
+			slog.Warn("enqueue order closed webhook delivery", "order_id", id, "event_id", eventID, "error", err)
+		}
 	}
+	s.enqueueCloseCheck(ctx, id, closeCheckID)
 	return closed, nil
 }
 
-func (s Service) closeOrderWithoutEvent(ctx context.Context, id int) (*ent.PaymentOrder, error) {
-	closed, err := s.orders.SetStatus(ctx, id, "closed", s.now())
-	if errors.Is(err, orderrepo.ErrStatusTransitionRejected) {
-		return nil, ErrOrderCannotBeClosed
+func (s Service) enqueueCloseCheck(ctx context.Context, orderID, checkID int) {
+	if checkID <= 0 || s.closeCheckEnqueuer == nil {
+		return
 	}
-	return closed, err
+	if err := s.closeCheckEnqueuer.EnqueuePaymentCloseCheck(ctx, checkID); err != nil {
+		slog.Warn("enqueue payment close check", "order_id", orderID, "close_check_id", checkID, "error", err)
+	}
+}
+
+func scheduleCloseCheck(ctx context.Context, client *ent.Client, order *ent.PaymentOrder, source string, now time.Time) (int, error) {
+	if order.ClosedAt != nil {
+		now = *order.ClosedAt
+	}
+	check, err := reconciliationrepo.New(client).EnsureCloseCheck(ctx, reconciliationrepo.CloseCheckInput{
+		Order: order, CloseSource: source, NextAttemptAt: now.Add(5 * time.Minute),
+	})
+	if err != nil {
+		return 0, err
+	}
+	return check.ID, nil
 }
 
 func (s Service) ScanExpiredPendingOrders(ctx context.Context, limit int) (int, error) {
@@ -480,9 +511,6 @@ func (s Service) ScanExpiredPendingOrders(ctx context.Context, limit int) (int, 
 }
 
 func (s Service) CloseExpiredPendingOrder(ctx context.Context, id int) (bool, error) {
-	if s.webhooks.IsZero() {
-		return s.orders.CloseExpiredPending(ctx, id, s.now())
-	}
 	tx, err := s.client.Tx(ctx)
 	if err != nil {
 		return false, err
@@ -504,31 +532,39 @@ func (s Service) CloseExpiredPendingOrder(ctx context.Context, id int) (bool, er
 	if err != nil {
 		return rollback(err)
 	}
-	event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordOrderExpired(ctx, order)
+	closeCheckID, err := scheduleCloseCheck(ctx, tx.Client(), order, "expiration", s.now())
 	if err != nil {
 		return rollback(err)
 	}
-	eventID := event.ID
+	var eventID int
+	if !s.webhooks.IsZero() {
+		event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordOrderExpired(ctx, order)
+		if err != nil {
+			return rollback(err)
+		}
+		eventID = event.ID
+	}
 	if err := tx.Commit(); err != nil {
 		return false, err
 	}
-	if err := s.webhooks.EnqueueEventDelivery(ctx, eventID); err != nil {
-		slog.Warn("enqueue order expired webhook delivery", "order_id", id, "event_id", eventID, "error", err)
+	if eventID > 0 {
+		if err := s.webhooks.EnqueueEventDelivery(ctx, eventID); err != nil {
+			slog.Warn("enqueue order expired webhook delivery", "order_id", id, "event_id", eventID, "error", err)
+		}
 	}
+	s.enqueueCloseCheck(ctx, id, closeCheckID)
 	return true, nil
 }
 
 func (s Service) MarkPaid(ctx context.Context, id int, channelTradeNo string) (*ent.PaymentOrder, error) {
+	if !s.webhooks.IsZero() {
+		return s.markPaidWithWebhook(ctx, id, channelTradeNo)
+	}
 	existing, err := s.orders.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if existing.Status == "paid" {
-		if !s.webhooks.IsZero() {
-			if _, err := s.webhooks.RecordPaymentSucceeded(ctx, existing); err != nil {
-				return nil, err
-			}
-		}
 		return existing, nil
 	}
 	if existing.Status != "pending" && existing.Status != "failed" {
@@ -537,11 +573,6 @@ func (s Service) MarkPaid(ctx context.Context, id int, channelTradeNo string) (*
 	paid, err := s.orders.MarkPaid(ctx, id, strings.TrimSpace(channelTradeNo), s.now())
 	if errors.Is(err, orderrepo.ErrStatusTransitionRejected) {
 		if paid != nil && paid.Status == "paid" {
-			if !s.webhooks.IsZero() {
-				if _, webhookErr := s.webhooks.RecordPaymentSucceeded(ctx, paid); webhookErr != nil {
-					return nil, webhookErr
-				}
-			}
 			return paid, nil
 		}
 		return nil, ErrOrderCannotBePaid
@@ -549,15 +580,61 @@ func (s Service) MarkPaid(ctx context.Context, id int, channelTradeNo string) (*
 	if err != nil {
 		return nil, err
 	}
-	if existing.Status != "paid" && !s.webhooks.IsZero() {
-		if _, err := s.webhooks.RecordPaymentSucceeded(ctx, paid); err != nil {
-			return nil, err
+	return paid, nil
+}
+
+func (s Service) markPaidWithWebhook(ctx context.Context, id int, channelTradeNo string) (*ent.PaymentOrder, error) {
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rollback := func(cause error) (*ent.PaymentOrder, error) {
+		_ = tx.Rollback()
+		return nil, cause
+	}
+	txOrders := orderrepo.New(tx.Client())
+	existing, err := txOrders.FindByID(ctx, id)
+	if err != nil {
+		return rollback(err)
+	}
+	if existing.Status == "paid" {
+		_ = tx.Rollback()
+		existing.Unwrap()
+		return existing, nil
+	}
+	if existing.Status != "pending" && existing.Status != "failed" {
+		return rollback(ErrOrderCannotBePaid)
+	}
+	paid, err := txOrders.MarkPaid(ctx, id, strings.TrimSpace(channelTradeNo), s.now())
+	if errors.Is(err, orderrepo.ErrStatusTransitionRejected) {
+		if paid != nil && paid.Status == "paid" {
+			_ = tx.Rollback()
+			paid.Unwrap()
+			return paid, nil
 		}
+		return rollback(ErrOrderCannotBePaid)
+	}
+	if err != nil {
+		return rollback(err)
+	}
+	event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordPaymentSucceeded(ctx, paid)
+	if err != nil {
+		return rollback(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	paid.Unwrap()
+	if err := s.webhooks.EnqueueEventDelivery(ctx, event.ID); err != nil {
+		slog.Warn("enqueue payment succeeded webhook delivery", "order_id", id, "event_id", event.ID, "error", err)
 	}
 	return paid, nil
 }
 
 func (s Service) MarkFailed(ctx context.Context, id int, reason string) (*ent.PaymentOrder, error) {
+	if !s.webhooks.IsZero() {
+		return s.markFailedWithWebhook(ctx, id, reason)
+	}
 	existing, err := s.orders.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -592,6 +669,50 @@ func (s Service) MarkFailed(ctx context.Context, id int, reason string) (*ent.Pa
 		if _, err := s.webhooks.RecordPaymentFailed(ctx, failed); err != nil {
 			return nil, err
 		}
+	}
+	return failed, nil
+}
+
+func (s Service) markFailedWithWebhook(ctx context.Context, id int, reason string) (*ent.PaymentOrder, error) {
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rollback := func(cause error) (*ent.PaymentOrder, error) {
+		_ = tx.Rollback()
+		return nil, cause
+	}
+	txOrders := orderrepo.New(tx.Client())
+	existing, err := txOrders.FindByID(ctx, id)
+	if err != nil {
+		return rollback(err)
+	}
+	if existing.Status != "failed" && existing.Status != "pending" {
+		return rollback(ErrOrderCannotBeFailed)
+	}
+	failed := existing
+	if existing.Status != "failed" {
+		failed, err = txOrders.MarkFailed(ctx, id, strings.TrimSpace(reason), s.now())
+		if errors.Is(err, orderrepo.ErrStatusTransitionRejected) {
+			failed, err = txOrders.FindByID(ctx, id)
+			if err == nil && failed.Status != "failed" {
+				err = ErrOrderCannotBeFailed
+			}
+		}
+		if err != nil {
+			return rollback(err)
+		}
+	}
+	event, err := s.webhooks.WithTransactionalClient(tx.Client()).RecordPaymentFailed(ctx, failed)
+	if err != nil {
+		return rollback(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	failed.Unwrap()
+	if err := s.webhooks.EnqueueEventDelivery(ctx, event.ID); err != nil {
+		slog.Warn("enqueue payment failed webhook delivery", "order_id", id, "event_id", event.ID, "error", err)
 	}
 	return failed, nil
 }
@@ -636,7 +757,7 @@ func (s Service) ApplyPaymentResult(ctx context.Context, id int, input PaymentRe
 		if existing.Status == "closed" {
 			return existing, nil
 		}
-		return s.closeOrderWithoutEvent(ctx, id)
+		return s.closeOrderWithEvent(ctx, id, "provider")
 	default:
 		return existing, nil
 	}

@@ -25,12 +25,17 @@ export function getWebhookDelivery(accessToken: string, id: number) {
   );
 }
 
-export function retryWebhookDelivery(accessToken: string, id: number) {
+export function retryWebhookDelivery(
+  accessToken: string,
+  id: number,
+  reason: string,
+) {
   return apiRequest<{ webhook_delivery: WebhookDelivery }>(
     `/v1/admin/webhook-deliveries/${id}/retry`,
     {
       method: "POST",
       accessToken,
+      body: JSON.stringify({ reason }),
     },
   );
 }

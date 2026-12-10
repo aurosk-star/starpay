@@ -120,7 +120,7 @@ export function RefundsPage() {
               {
                 label: t("common.retry"),
                 icon: RotateCcw,
-                disabled: row.original.status === "succeeded",
+                disabled: row.original.status !== "pending" || Boolean(row.original.next_attempt_at),
                 onClick: () => void retry(row.original),
               },
             ]}

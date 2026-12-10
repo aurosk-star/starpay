@@ -12,6 +12,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
+	webhookrepo "payment-gateway/internal/domain/webhooks/repository"
 	platformworker "payment-gateway/internal/platform/worker"
 )
 
@@ -117,7 +118,7 @@ func (w Worker) handleMessage(ctx context.Context, message redis.XMessage) {
 		_ = w.redis.XAck(ctx, webhookStreamName, webhookWorkerGroup, message.ID).Err()
 		return
 	}
-	if _, err := w.service.DeliverWebhook(ctx, deliveryID); err != nil {
+	if _, err := w.service.DeliverWebhook(ctx, deliveryID); err != nil && !errors.Is(err, webhookrepo.ErrDeliveryClaimed) {
 		w.logger.Error("deliver webhook", "delivery_id", deliveryID, "message_id", message.ID, "error", err)
 		return
 	}

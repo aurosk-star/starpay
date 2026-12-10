@@ -23,9 +23,14 @@ import { useAuthStore } from "@/features/auth/store";
 import { APIError } from "@/lib/api";
 import { formatDateTime } from "@/lib/date";
 
-import { getWebhookDelivery, retryWebhookDelivery } from "./api";
+import { getWebhookDelivery } from "./api";
 import { formatWebhookEventType } from "./event-types";
-import type { WebhookDelivery } from "./types";
+import { RetryDeliveryDialog } from "./retry-delivery-dialog";
+import type {
+  WebhookDelivery,
+  WebhookDeliveryReplay,
+  WebhookDeliveryRetry,
+} from "./types";
 import { webhookStatusVariant } from "./utils";
 
 export function WebhookDetailPage() {
@@ -34,13 +39,18 @@ export function WebhookDetailPage() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const [delivery, setDelivery] = useState<WebhookDelivery | null>(null);
   const [loading, setLoading] = useState(true);
-  const [retrying, setRetrying] = useState(false);
+  const [action, setAction] = useState<"retry" | "replay" | null>(null);
+  const [retries, setRetries] = useState<WebhookDeliveryRetry[]>([]);
+  const [replays, setReplays] = useState<WebhookDeliveryReplay[]>([]);
+  const [canReplay, setCanReplay] = useState(false);
+  const [eventPublicID, setEventPublicID] = useState("");
 
   const overviewRows = useMemo<Array<[string, string]>>(
     () =>
       delivery
         ? [
             [t("webhooks.detail.deliveryNo"), delivery.delivery_no],
+            [t("webhooks.detail.eventId"), eventPublicID || "-"],
             [
               t("webhooks.detail.eventType"),
               formatWebhookEventType(delivery.event_type, t),
@@ -50,7 +60,7 @@ export function WebhookDetailPage() {
             [t("webhooks.detail.targetUrl"), delivery.target_url],
           ]
         : [],
-    [delivery, t],
+    [delivery, eventPublicID, t],
   );
 
   const deliveryRows = useMemo<Array<[string, string]>>(
@@ -91,6 +101,10 @@ export function WebhookDetailPage() {
     try {
       const result = await getWebhookDelivery(accessToken, Number(deliveryId));
       setDelivery(result.webhook_delivery);
+      setRetries(result.retries ?? []);
+      setReplays(result.replays ?? []);
+      setCanReplay(result.can_replay);
+      setEventPublicID(result.event_public_id);
     } catch (err) {
       toast.error(
         err instanceof APIError ? err.message : t("webhooks.detail.loadFailed"),
@@ -103,22 +117,6 @@ export function WebhookDetailPage() {
   useEffect(() => {
     void load();
   }, [accessToken, deliveryId]);
-
-  async function retry() {
-    if (!accessToken || !delivery) return;
-    setRetrying(true);
-    try {
-      const result = await retryWebhookDelivery(accessToken, delivery.id);
-      setDelivery(result.webhook_delivery);
-      toast.success(t("common.feedback.retried"));
-    } catch (err) {
-      toast.error(
-        err instanceof APIError ? err.message : t("webhooks.retryFailed"),
-      );
-    } finally {
-      setRetrying(false);
-    }
-  }
 
   return (
     <>
@@ -147,13 +145,13 @@ export function WebhookDetailPage() {
               <Button
                 className="w-full sm:w-auto"
                 variant="outline"
-                onClick={retry}
+                onClick={() => setAction(canReplay ? "replay" : "retry")}
                 disabled={
-                  !delivery || delivery.status === "succeeded" || retrying
+                  loading || (!canReplay && delivery?.status !== "failed")
                 }
               >
                 <RotateCcw data-icon="inline-start" />
-                {t("webhooks.retry")}
+                {t(canReplay ? "webhooks.replay" : "webhooks.retry")}
               </Button>
             }
           />
@@ -190,6 +188,53 @@ export function WebhookDetailPage() {
                     />
                   </div>
                 </DetailCard>
+                {replays.length > 0 && (
+                  <DetailCard title={t("webhooks.detail.replayHistory")}>
+                    <div className="flex flex-col gap-3">
+                      {replays.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex min-w-0 flex-col gap-2 rounded-md border p-3 text-sm"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="min-w-0 break-words">
+                              {item.reason}
+                            </span>
+                            <Badge variant={webhookStatusVariant(item.status)}>
+                              {t(`webhooks.replayStatus.${item.status}`)}
+                            </Badge>
+                          </div>
+                          <DetailTable
+                            rows={[
+                              [
+                                t("webhooks.detail.operationId"),
+                                item.operation_id,
+                              ],
+                              [
+                                t("webhooks.detail.operatorId"),
+                                String(item.operator_id),
+                              ],
+                              [
+                                t("webhooks.detail.createdAt"),
+                                formatDateTime(item.created_at),
+                              ],
+                              [
+                                t("webhooks.detail.lastStatus"),
+                                item.last_status_code
+                                  ? String(item.last_status_code)
+                                  : "-",
+                              ],
+                              [
+                                t("webhooks.detail.lastError"),
+                                item.last_error || "-",
+                              ],
+                            ]}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </DetailCard>
+                )}
               </div>
 
               <div className="flex min-w-0 flex-col gap-4">
@@ -219,11 +264,57 @@ export function WebhookDetailPage() {
                     </pre>
                   </div>
                 </DetailCard>
+                <DetailCard title={t("webhooks.detail.retryHistory")}>
+                  {retries.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("webhooks.detail.noRetryHistory")}
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {retries.map((item) => (
+                        <div
+                          key={item.id}
+                          className="rounded-md border p-3 text-sm"
+                        >
+                          <div className="flex justify-between gap-3">
+                            <span>{item.reason}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDateTime(item.created_at)}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            {t("webhooks.detail.operator", {
+                              id: item.operator_id,
+                            })}
+                          </div>
+                          <details className="mt-2">
+                            <summary className="cursor-pointer text-xs font-medium">
+                              {t("webhooks.detail.previousResult")}
+                            </summary>
+                            <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
+                              {JSON.stringify(item.previous_result, null, 2)}
+                            </pre>
+                          </details>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </DetailCard>
               </div>
             </div>
           ) : null}
         </div>
       </Main>
+
+      {accessToken && delivery && action && (
+        <RetryDeliveryDialog
+          accessToken={accessToken}
+          delivery={delivery}
+          mode={action}
+          onClose={() => setAction(null)}
+          onRetried={() => void load()}
+        />
+      )}
     </>
   );
 }

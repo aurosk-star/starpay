@@ -70,6 +70,7 @@ func NewRouter(client *ent.Client, redisClient *redis.Client, cfg config.Config)
 			{Name: "orders", Stream: ordersvc.OrderExpirationStreamName(), Group: ordersvc.OrderExpirationWorkerGroup()},
 			{Name: "webhooks", Stream: webhooksvc.WebhookStreamName(), Group: webhooksvc.WebhookWorkerGroup()},
 			{Name: "reconciliations", Stream: reconciliationsvc.ReconciliationStreamName(), Group: reconciliationsvc.ReconciliationWorkerGroup()},
+			{Name: "close_checks", Stream: reconciliationsvc.CloseCheckStreamName(), Group: reconciliationsvc.CloseCheckWorkerGroup()},
 			{Name: "refunds", Stream: refundsvc.RefundStreamName(), Group: refundsvc.RefundWorkerGroup()},
 		}),
 	)
@@ -99,11 +100,16 @@ func NewRouter(client *ent.Client, redisClient *redis.Client, cfg config.Config)
 		webhooksvc.WithSecretEncryptionKey(cfg.Auth.AppSecretEncryptionKey),
 	)
 	webhookHandler := webhookhandler.New(webhookService)
-	webhookrouter.Register(router.Group("/v1/admin"), webhookHandler, userService, enforcer)
+	webhookrouter.Register(router.Group("/v1/admin"), webhookHandler, userService, enforcer, cfg.Recovery.WebhookHistoryRepair)
+	var closeCheckEnqueuer ordersvc.CloseCheckEnqueuer
+	if cfg.Recovery.ClosedOrderChecks {
+		closeCheckEnqueuer = reconciliationsvc.NewRedisCloseCheckEnqueuer(redisClient)
+	}
 	orderService := ordersvc.New(client,
 		ordersvc.WithWebhookService(webhookService),
 		ordersvc.WithDefaultOrderTTL(cfg.Orders.DefaultTTL),
 		ordersvc.WithDefaultOrderTTLResolver(configService.OrderDefaultTTL),
+		ordersvc.WithCloseCheckEnqueuer(closeCheckEnqueuer),
 	)
 	checkoutURLResolver := func(ctx *gin.Context, gatewayOrderNo string, token string) string {
 		gatewayConfig, err := configService.GetGatewayConfig(ctx.Request.Context())
@@ -122,13 +128,15 @@ func NewRouter(client *ent.Client, redisClient *redis.Client, cfg config.Config)
 	)
 	reconciliationService := reconciliationsvc.New(client,
 		reconciliationsvc.WithPaymentGateway(paymentService),
+		reconciliationsvc.WithWebhookService(webhookService),
 		reconciliationsvc.WithOrderService(orderService),
 		reconciliationsvc.WithEnqueuer(reconciliationsvc.NewRedisEnqueuer(redisClient)),
+		reconciliationsvc.WithCloseQueryLimiter(reconciliationsvc.NewRedisCloseQueryLimiter(redisClient)),
 	)
-	reconciliationrouter.Register(router.Group("/v1/admin"), reconciliationhandler.New(reconciliationService), userService, enforcer)
+	reconciliationrouter.Register(router.Group("/v1/admin"), reconciliationhandler.New(reconciliationService), userService, enforcer, cfg.Recovery)
 	refundService := refundsvc.New(client, refundsvc.WithDialect(cfg.Database.Driver), refundsvc.WithPaymentGateway(paymentService), refundsvc.WithWebhookService(webhookService), refundsvc.WithEnqueuer(refundsvc.NewRedisEnqueuer(redisClient)))
 	refundrouter.Register(router.Group("/v1/admin"), refundhandler.NewAdmin(refundService), userService, enforcer)
-	paymentrouter.RegisterNotify(router.Group("/v1/channel"), paymenthandler.NewNotify(paymentService, orderService))
+	paymentrouter.RegisterNotify(router.Group("/v1/channel"), paymenthandler.NewNotify(paymentService, orderService, reconciliationService))
 	orderrouter.RegisterCheckout(router.Group("/v1/checkout"), orderhandler.NewCheckout(
 		orderService,
 		orderhandler.WithChannelService(channelService),

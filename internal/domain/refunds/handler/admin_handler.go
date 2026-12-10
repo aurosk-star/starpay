@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -58,6 +59,10 @@ func (h AdminHandler) Retry(ctx *gin.Context) {
 	}
 	item, err := h.service.Retry(ctx.Request.Context(), id)
 	if err != nil {
+		if errors.Is(err, refundsvc.ErrRefundNotRetryable) {
+			httpx.JSONError(ctx, http.StatusConflict, httpx.AdminCodeRetryRefundFailed, err.Error())
+			return
+		}
 		httpx.JSONError(ctx, http.StatusBadRequest, httpx.AdminCodeRetryRefundFailed, err.Error())
 		return
 	}

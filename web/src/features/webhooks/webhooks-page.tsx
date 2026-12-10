@@ -32,7 +32,8 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { APIError } from "@/lib/api";
 
-import { listWebhookDeliveries, retryWebhookDelivery } from "./api";
+import { listWebhookDeliveries } from "./api";
+import { RetryDeliveryDialog } from "./retry-delivery-dialog";
 import {
   formatWebhookEventType,
   normalizeWebhookEventTypeFilter,
@@ -59,6 +60,7 @@ export function WebhooksPage() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(defaultFilters);
   const [appliedFilters, setAppliedFilters] = useState(defaultFilters);
+  const [retryDeliveryID, setRetryDeliveryID] = useState<number | null>(null);
 
   const columns = useMemo<DataTableColumn<WebhookDelivery>[]>(
     () => [
@@ -142,8 +144,8 @@ export function WebhooksPage() {
               {
                 label: t("webhooks.retry"),
                 icon: RotateCcw,
-                disabled: row.original.status === "succeeded",
-                onClick: () => retry(row.original),
+                disabled: row.original.status !== "failed",
+                onClick: () => setRetryDeliveryID(row.original.id),
               },
             ]}
           />
@@ -181,24 +183,6 @@ export function WebhooksPage() {
   useEffect(() => {
     void load();
   }, [accessToken, appliedFilters]);
-
-  async function retry(delivery: WebhookDelivery) {
-    if (!accessToken) return;
-    try {
-      const result = await retryWebhookDelivery(accessToken, delivery.id);
-      setItems((current) =>
-        current.map((item) =>
-          item.id === result.webhook_delivery.id
-            ? result.webhook_delivery
-            : item,
-        ),
-      );
-    } catch (err) {
-      toast.error(
-        err instanceof APIError ? err.message : t("webhooks.retryFailed"),
-      );
-    }
-  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -379,6 +363,14 @@ export function WebhooksPage() {
           />
         </CardContent>
       </Card>
+      {accessToken && retryDeliveryID !== null && (
+        <RetryDeliveryDialog
+          accessToken={accessToken}
+          deliveryID={retryDeliveryID}
+          onClose={() => setRetryDeliveryID(null)}
+          onRetried={() => void load()}
+        />
+      )}
     </div>
   );
 }

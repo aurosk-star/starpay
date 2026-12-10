@@ -38,6 +38,24 @@ export type WebhookDelivery = {
   updated_at: string;
 };
 
+export type WebhookDeliveryRetry = {
+  id: number;
+  webhook_delivery_id: number;
+  operator_id: number;
+  reason: string;
+  previous_result: Record<string, unknown>;
+  created_at: string;
+};
+
+export type WebhookDeliveryReplay = WebhookDeliveryRetry & {
+  operation_id: string;
+  status: "processing" | "succeeded" | "failed" | "unknown";
+  last_status_code?: number;
+  last_response_body?: string;
+  last_error?: string;
+  completed_at?: string;
+};
+
 export type ListWebhookDeliveriesResponse = {
   items: WebhookDelivery[];
   total: number;

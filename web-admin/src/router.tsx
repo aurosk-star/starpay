@@ -22,6 +22,7 @@ import { Dashboard } from "@/features/dashboard";
 import { GeneralError } from "@/features/errors/general-error";
 import { OrderDetailPage } from "@/features/orders/order-detail-page";
 import { OrdersPage } from "@/features/orders/orders-page";
+import { DiscrepanciesPage } from "@/features/reconciliations/discrepancies-page";
 import { ReconciliationDetailPage } from "@/features/reconciliations/reconciliation-detail-page";
 import { ReconciliationsPage } from "@/features/reconciliations/reconciliations-page";
 import { RefundDetailPage } from "@/features/refunds/refund-detail-page";
@@ -77,6 +78,10 @@ export const webhookDetailRoute = route("/webhooks/$deliveryId", WebhookDetailPa
 export const refundsRoute = route("/refunds", RefundsPage);
 export const refundDetailRoute = route("/refunds/$refundId", RefundDetailPage);
 export const reconciliationsRoute = route("/reconciliations", ReconciliationsPage);
+export const reconciliationDiscrepanciesRoute = route(
+  "/reconciliations/discrepancies",
+  DiscrepanciesPage,
+);
 export const reconciliationDetailRoute = route(
   "/reconciliations/$reconciliationId",
   ReconciliationDetailPage,
@@ -130,6 +135,7 @@ export const routeTree = rootRoute.addChildren([
   refundsRoute,
   refundDetailRoute,
   reconciliationsRoute,
+  reconciliationDiscrepanciesRoute,
   reconciliationDetailRoute,
   testPayRoute,
   channelsRoute,

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-pay/gopay"
 	gopaypaypal "github.com/go-pay/gopay/paypal"
@@ -214,6 +215,10 @@ func (p Provider) ParseNotify(ctx context.Context, req provider.NotifyRequest) (
 	if err != nil {
 		return nil, err
 	}
+	var providerPaidAt *time.Time
+	if parsed, err := time.Parse(time.RFC3339, event.Resource.CreateTime); err == nil && status == "paid" {
+		providerPaidAt = &parsed
+	}
 	return &provider.NotifyResult{
 		Channel:        "paypal",
 		GatewayOrderNo: gatewayOrderNo,
@@ -222,6 +227,7 @@ func (p Provider) ParseNotify(ctx context.Context, req provider.NotifyRequest) (
 		Amount:         amount,
 		Currency:       strings.ToUpper(strings.TrimSpace(event.Resource.Amount.CurrencyCode)),
 		FailureReason:  strings.TrimSpace(event.Resource.Status),
+		ProviderPaidAt: providerPaidAt,
 		Raw: map[string]any{
 			"event_id":     event.ID,
 			"event_type":   event.EventType,
@@ -263,9 +269,31 @@ func (p Provider) QueryPayment(ctx context.Context, req provider.QueryPaymentReq
 	if channelTradeNo == "" {
 		channelTradeNo = strings.TrimSpace(req.Order.ChannelTradeNo)
 	}
+	status := normalizePaypalOrderStatus(rsp.Response.Status)
+	var providerPaidAt *time.Time
+	for _, unit := range rsp.Response.PurchaseUnits {
+		if unit == nil || unit.Payments == nil {
+			continue
+		}
+		for _, capture := range unit.Payments.Captures {
+			if capture == nil || capture.Id != channelTradeNo {
+				continue
+			}
+			switch capture.Status {
+			case "REFUNDED", "PARTIALLY_REFUNDED":
+				status = "refunded"
+			case "COMPLETED":
+				if paidAt, err := time.Parse(time.RFC3339, capture.CreateTime); err == nil {
+					providerPaidAt = &paidAt
+				}
+			default:
+				status = "pending"
+			}
+		}
+	}
 	return &provider.QueryPaymentResult{
 		Channel: "paypal", GatewayOrderNo: gatewayOrderNo, ProviderOrderNo: providerOrderNo,
-		ChannelTradeNo: channelTradeNo, Status: normalizePaypalOrderStatus(rsp.Response.Status),
+		ChannelTradeNo: channelTradeNo, Status: status, ProviderPaidAt: providerPaidAt,
 		Amount: amount, Currency: currency, FailureReason: strings.TrimSpace(rsp.Response.Status),
 		Raw: map[string]any{"paypal_order_id": rsp.Response.Id, "paypal_status": rsp.Response.Status},
 	}, nil
@@ -378,11 +406,25 @@ func normalizePaypalRefund(fallbackRefundNo string, response *gopaypaypal.Paymen
 	if refundNo == "" {
 		refundNo = strings.TrimSpace(fallbackRefundNo)
 	}
+	snapshot := map[string]any{"paypal_refund_id": response.Id, "paypal_status": response.Status, "invoice_id": response.InvoiceId}
+	for _, link := range response.Links {
+		if link == nil || link.Rel != "up" {
+			continue
+		}
+		linkURL, err := url.Parse(link.Href)
+		if err != nil {
+			continue
+		}
+		captureID, ok := strings.CutPrefix(linkURL.Path, "/v2/payments/captures/")
+		if ok && captureID != "" && !strings.Contains(captureID, "/") {
+			snapshot["capture_id"] = captureID
+		}
+	}
 	return &provider.RefundResult{
 		Channel: "paypal", RefundNo: refundNo, ChannelRefundNo: strings.TrimSpace(response.Id),
 		Status: normalizePaypalRefundStatus(response.Status), Amount: amount, Currency: currency,
 		FailureReason: strings.TrimSpace(response.Status),
-		Raw:           map[string]any{"paypal_refund_id": response.Id, "paypal_status": response.Status, "invoice_id": response.InvoiceId},
+		Raw:           snapshot,
 	}, nil
 }
 
@@ -454,11 +496,12 @@ type paypalWebhookEvent struct {
 }
 
 type paypalWebhookResource struct {
-	ID        string              `json:"id"`
-	CustomID  string              `json:"custom_id"`
-	InvoiceID string              `json:"invoice_id"`
-	Status    string              `json:"status"`
-	Amount    paypalWebhookAmount `json:"amount"`
+	ID         string              `json:"id"`
+	CustomID   string              `json:"custom_id"`
+	InvoiceID  string              `json:"invoice_id"`
+	Status     string              `json:"status"`
+	CreateTime string              `json:"create_time"`
+	Amount     paypalWebhookAmount `json:"amount"`
 }
 
 type paypalWebhookAmount struct {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-pay/crypto/xpem"
 	"github.com/go-pay/gopay"
@@ -166,6 +167,7 @@ func (p Provider) ParseNotify(ctx context.Context, req provider.NotifyRequest) (
 		Amount:         amount,
 		Currency:       currency,
 		FailureReason:  strings.TrimSpace(payResult.TradeState),
+		ProviderPaidAt: parseWechatPaidAt(payResult.SuccessTime),
 		Raw: map[string]any{
 			"event_type":  notifyReq.EventType,
 			"trade_state": payResult.TradeState,
@@ -200,13 +202,25 @@ func (p Provider) QueryPayment(ctx context.Context, req provider.QueryPaymentReq
 			currency = strings.ToUpper(strings.TrimSpace(rsp.Response.Amount.Currency))
 		}
 	}
+	status := mapWechatTradeState(rsp.Response.TradeState)
+	if rsp.Response.TradeState == "REFUND" {
+		status = "refunded"
+	}
 	return &provider.QueryPaymentResult{
 		Channel: "wechat", GatewayOrderNo: strings.TrimSpace(rsp.Response.OutTradeNo),
 		ProviderOrderNo: strings.TrimSpace(req.Order.ProviderOrderNo), ChannelTradeNo: strings.TrimSpace(rsp.Response.TransactionId),
-		Status: mapWechatTradeState(rsp.Response.TradeState), Amount: amount, Currency: currency,
+		Status: status, Amount: amount, Currency: currency, ProviderPaidAt: parseWechatPaidAt(rsp.Response.SuccessTime),
 		FailureReason: strings.TrimSpace(rsp.Response.TradeStateDesc),
 		Raw:           map[string]any{"out_trade_no": rsp.Response.OutTradeNo, "transaction_id": rsp.Response.TransactionId, "trade_state": rsp.Response.TradeState, "trade_state_desc": rsp.Response.TradeStateDesc},
 	}, nil
+}
+
+func parseWechatPaidAt(value string) *time.Time {
+	paidAt, err := time.Parse(time.RFC3339, strings.TrimSpace(value))
+	if err != nil {
+		return nil
+	}
+	return &paidAt
 }
 
 func (p Provider) ClosePayment(ctx context.Context, req provider.ClosePaymentRequest) error {
@@ -273,6 +287,9 @@ func (p Provider) QueryRefund(ctx context.Context, req provider.QueryRefundReque
 		return nil, err
 	}
 	if rsp == nil || rsp.Code != wechatv3.Success {
+		if rsp != nil && rsp.Code == http.StatusNotFound && rsp.ErrResponse.Code == "RESOURCE_NOT_EXISTS" {
+			return nil, provider.ErrRefundNotFound
+		}
 		return nil, wechatResponseError("refund query", wechatRefundQueryCode(rsp), wechatRefundQueryError(rsp))
 	}
 	if rsp.Response == nil {

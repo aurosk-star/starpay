@@ -56,6 +56,42 @@ func (f GatewayConfigFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GatewayConfigMutation", m)
 }
 
+// The PaymentCloseCheckFunc type is an adapter to allow the use of ordinary
+// function as PaymentCloseCheck mutator.
+type PaymentCloseCheckFunc func(context.Context, *ent.PaymentCloseCheckMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PaymentCloseCheckFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PaymentCloseCheckMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentCloseCheckMutation", m)
+}
+
+// The PaymentDiscrepancyFunc type is an adapter to allow the use of ordinary
+// function as PaymentDiscrepancy mutator.
+type PaymentDiscrepancyFunc func(context.Context, *ent.PaymentDiscrepancyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PaymentDiscrepancyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PaymentDiscrepancyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentDiscrepancyMutation", m)
+}
+
+// The PaymentDiscrepancyActionFunc type is an adapter to allow the use of ordinary
+// function as PaymentDiscrepancyAction mutator.
+type PaymentDiscrepancyActionFunc func(context.Context, *ent.PaymentDiscrepancyActionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PaymentDiscrepancyActionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PaymentDiscrepancyActionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentDiscrepancyActionMutation", m)
+}
+
 // The PaymentOrderFunc type is an adapter to allow the use of ordinary
 // function as PaymentOrder mutator.
 type PaymentOrderFunc func(context.Context, *ent.PaymentOrderMutation) (ent.Value, error)
@@ -78,6 +114,18 @@ func (f PaymentReconciliationFunc) Mutate(ctx context.Context, m ent.Mutation) (
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentReconciliationMutation", m)
+}
+
+// The ReconciliationBillImportFunc type is an adapter to allow the use of ordinary
+// function as ReconciliationBillImport mutator.
+type ReconciliationBillImportFunc func(context.Context, *ent.ReconciliationBillImportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReconciliationBillImportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReconciliationBillImportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReconciliationBillImportMutation", m)
 }
 
 // The RefreshTokenFunc type is an adapter to allow the use of ordinary
@@ -162,6 +210,30 @@ func (f WebhookDeliveryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebhookDeliveryMutation", m)
+}
+
+// The WebhookDeliveryReplayFunc type is an adapter to allow the use of ordinary
+// function as WebhookDeliveryReplay mutator.
+type WebhookDeliveryReplayFunc func(context.Context, *ent.WebhookDeliveryReplayMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WebhookDeliveryReplayFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WebhookDeliveryReplayMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebhookDeliveryReplayMutation", m)
+}
+
+// The WebhookDeliveryRetryFunc type is an adapter to allow the use of ordinary
+// function as WebhookDeliveryRetry mutator.
+type WebhookDeliveryRetryFunc func(context.Context, *ent.WebhookDeliveryRetryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WebhookDeliveryRetryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.WebhookDeliveryRetryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.WebhookDeliveryRetryMutation", m)
 }
 
 // The WebhookEventFunc type is an adapter to allow the use of ordinary

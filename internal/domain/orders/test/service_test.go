@@ -260,6 +260,115 @@ func TestListOrdersFiltersByStatusAndApp(t *testing.T) {
 	}
 }
 
+func TestDuplicateMarkPaidDoesNotBackfillDeliveryToNewTarget(t *testing.T) {
+	ctx := t.Context()
+	client := enttest.Open(t, dialect.SQLite, "file:paid_callback_target?mode=memory&cache=shared&_fk=1")
+	defer client.Close()
+	createEnabledApp(t, client, "late_target")
+	svc := ordersvc.New(client, ordersvc.WithWebhookService(webhooksvc.New(client)))
+	order, err := svc.CreateOrder(ctx, ordersvc.ManageOrderInput{
+		AppID: "late_target", MerchantOrderNo: "order", Subject: "Purchase", Amount: 100, Currency: "CNY",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.MarkPaid(ctx, order.ID, "trade"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.App.Update().SetNotifyURL("https://merchant.example.com/notify").Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.MarkPaid(ctx, order.ID, "trade"); err != nil {
+		t.Fatal(err)
+	}
+	if count, err := client.WebhookDelivery.Query().Count(ctx); err != nil || count != 0 {
+		t.Fatalf("duplicate payment created %d historical deliveries: %v", count, err)
+	}
+}
+
+func TestMarkPaidRollsBackWhenWebhookPersistenceFails(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite3", "file:mark_paid_webhook_rollback?mode=memory&cache=shared&_fk=1")
+	if err != nil {
+		t.Fatalf("open sqlite error = %v", err)
+	}
+	driver := entsql.OpenDB(dialect.SQLite, db)
+	client := ent.NewClient(ent.Driver(driver))
+	t.Cleanup(func() { _ = client.Close() })
+	if err := client.Schema.Create(ctx); err != nil {
+		t.Fatalf("Schema.Create() error = %v", err)
+	}
+	if _, err := appsvc.New(client).CreateApp(ctx, appsvc.ManageAppInput{AppID: "mark_paid_rollback", Name: "Mark paid rollback", NotifyURL: "https://merchant.example.com/webhook", Status: "enabled"}); err != nil {
+		t.Fatalf("CreateApp() error = %v", err)
+	}
+	svc := ordersvc.New(client, ordersvc.WithWebhookService(webhooksvc.New(client)))
+	order, err := svc.CreateOrder(ctx, ordersvc.ManageOrderInput{AppID: "mark_paid_rollback", MerchantOrderNo: "merchant_order", Subject: "Item", Amount: 100, Currency: "CNY"})
+	if err != nil {
+		t.Fatalf("CreateOrder() error = %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `CREATE TRIGGER fail_payment_webhook BEFORE INSERT ON webhook_deliveries BEGIN SELECT RAISE(FAIL, 'forced webhook persistence failure'); END;`); err != nil {
+		t.Fatalf("create trigger error = %v", err)
+	}
+	if _, err := svc.MarkPaid(ctx, order.ID, "trade_1"); err == nil {
+		t.Fatal("MarkPaid() error = nil, want webhook persistence error")
+	}
+	persisted, err := client.PaymentOrder.Get(ctx, order.ID)
+	if err != nil {
+		t.Fatalf("PaymentOrder.Get() error = %v", err)
+	}
+	if persisted.Status != "pending" || persisted.PaidAt != nil {
+		t.Fatalf("order = %#v, want pending after rollback", persisted)
+	}
+	_, eventTotal, err := webhookrepo.New(client).ListEvents(ctx, webhookrepo.ListEventsInput{EventType: webhooksvc.EventPaymentSucceeded})
+	if err != nil {
+		t.Fatalf("ListEvents() error = %v", err)
+	}
+	if eventTotal != 0 {
+		t.Fatalf("payment.succeeded event total = %d, want 0 after rollback", eventTotal)
+	}
+}
+
+func TestMarkFailedRollsBackWhenWebhookPersistenceFails(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite3", "file:mark_failed_webhook_rollback?mode=memory&cache=shared&_fk=1")
+	if err != nil {
+		t.Fatalf("open sqlite error = %v", err)
+	}
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
+	t.Cleanup(func() { _ = client.Close() })
+	if err := client.Schema.Create(ctx); err != nil {
+		t.Fatalf("Schema.Create() error = %v", err)
+	}
+	if _, err := appsvc.New(client).CreateApp(ctx, appsvc.ManageAppInput{AppID: "mark_failed_rollback", Name: "Mark failed rollback", NotifyURL: "https://merchant.example.com/webhook", Status: "enabled"}); err != nil {
+		t.Fatalf("CreateApp() error = %v", err)
+	}
+	svc := ordersvc.New(client, ordersvc.WithWebhookService(webhooksvc.New(client)))
+	order, err := svc.CreateOrder(ctx, ordersvc.ManageOrderInput{AppID: "mark_failed_rollback", MerchantOrderNo: "merchant_order", Subject: "Item", Amount: 100, Currency: "CNY"})
+	if err != nil {
+		t.Fatalf("CreateOrder() error = %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `CREATE TRIGGER fail_payment_failed_webhook BEFORE INSERT ON webhook_deliveries BEGIN SELECT RAISE(FAIL, 'forced webhook persistence failure'); END;`); err != nil {
+		t.Fatalf("create trigger error = %v", err)
+	}
+	if _, err := svc.MarkFailed(ctx, order.ID, "provider rejected"); err == nil {
+		t.Fatal("MarkFailed() error = nil, want webhook persistence error")
+	}
+	persisted, err := client.PaymentOrder.Get(ctx, order.ID)
+	if err != nil {
+		t.Fatalf("PaymentOrder.Get() error = %v", err)
+	}
+	if persisted.Status != "pending" || persisted.FailedAt != nil {
+		t.Fatalf("order = %#v, want pending after rollback", persisted)
+	}
+	_, eventTotal, err := webhookrepo.New(client).ListEvents(ctx, webhookrepo.ListEventsInput{EventType: webhooksvc.EventPaymentFailed})
+	if err != nil {
+		t.Fatalf("ListEvents() error = %v", err)
+	}
+	if eventTotal != 0 {
+		t.Fatalf("payment.failed event total = %d, want 0 after rollback", eventTotal)
+	}
+}
+
 func TestCloseOrderOnlyAllowsMutableStatuses(t *testing.T) {
 	ctx := context.Background()
 	client := enttest.Open(t, dialect.SQLite, "file:close_order?mode=memory&cache=shared&_fk=1")

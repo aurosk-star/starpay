@@ -20,10 +20,18 @@ type Tx struct {
 	ChannelAccount *ChannelAccountClient
 	// GatewayConfig is the client for interacting with the GatewayConfig builders.
 	GatewayConfig *GatewayConfigClient
+	// PaymentCloseCheck is the client for interacting with the PaymentCloseCheck builders.
+	PaymentCloseCheck *PaymentCloseCheckClient
+	// PaymentDiscrepancy is the client for interacting with the PaymentDiscrepancy builders.
+	PaymentDiscrepancy *PaymentDiscrepancyClient
+	// PaymentDiscrepancyAction is the client for interacting with the PaymentDiscrepancyAction builders.
+	PaymentDiscrepancyAction *PaymentDiscrepancyActionClient
 	// PaymentOrder is the client for interacting with the PaymentOrder builders.
 	PaymentOrder *PaymentOrderClient
 	// PaymentReconciliation is the client for interacting with the PaymentReconciliation builders.
 	PaymentReconciliation *PaymentReconciliationClient
+	// ReconciliationBillImport is the client for interacting with the ReconciliationBillImport builders.
+	ReconciliationBillImport *ReconciliationBillImportClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// Refund is the client for interacting with the Refund builders.
@@ -38,6 +46,10 @@ type Tx struct {
 	User *UserClient
 	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
 	WebhookDelivery *WebhookDeliveryClient
+	// WebhookDeliveryReplay is the client for interacting with the WebhookDeliveryReplay builders.
+	WebhookDeliveryReplay *WebhookDeliveryReplayClient
+	// WebhookDeliveryRetry is the client for interacting with the WebhookDeliveryRetry builders.
+	WebhookDeliveryRetry *WebhookDeliveryRetryClient
 	// WebhookEvent is the client for interacting with the WebhookEvent builders.
 	WebhookEvent *WebhookEventClient
 
@@ -175,8 +187,12 @@ func (tx *Tx) init() {
 	tx.CasbinRule = NewCasbinRuleClient(tx.config)
 	tx.ChannelAccount = NewChannelAccountClient(tx.config)
 	tx.GatewayConfig = NewGatewayConfigClient(tx.config)
+	tx.PaymentCloseCheck = NewPaymentCloseCheckClient(tx.config)
+	tx.PaymentDiscrepancy = NewPaymentDiscrepancyClient(tx.config)
+	tx.PaymentDiscrepancyAction = NewPaymentDiscrepancyActionClient(tx.config)
 	tx.PaymentOrder = NewPaymentOrderClient(tx.config)
 	tx.PaymentReconciliation = NewPaymentReconciliationClient(tx.config)
+	tx.ReconciliationBillImport = NewReconciliationBillImportClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.Refund = NewRefundClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
@@ -184,6 +200,8 @@ func (tx *Tx) init() {
 	tx.RoutingTarget = NewRoutingTargetClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.WebhookDelivery = NewWebhookDeliveryClient(tx.config)
+	tx.WebhookDeliveryReplay = NewWebhookDeliveryReplayClient(tx.config)
+	tx.WebhookDeliveryRetry = NewWebhookDeliveryRetryClient(tx.config)
 	tx.WebhookEvent = NewWebhookEventClient(tx.config)
 }
 

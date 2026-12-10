@@ -10,8 +10,12 @@ import (
 	"payment-gateway/ent/casbinrule"
 	"payment-gateway/ent/channelaccount"
 	"payment-gateway/ent/gatewayconfig"
+	"payment-gateway/ent/paymentclosecheck"
+	"payment-gateway/ent/paymentdiscrepancy"
+	"payment-gateway/ent/paymentdiscrepancyaction"
 	"payment-gateway/ent/paymentorder"
 	"payment-gateway/ent/paymentreconciliation"
+	"payment-gateway/ent/reconciliationbillimport"
 	"payment-gateway/ent/refreshtoken"
 	"payment-gateway/ent/refund"
 	"payment-gateway/ent/role"
@@ -19,6 +23,8 @@ import (
 	"payment-gateway/ent/routingtarget"
 	"payment-gateway/ent/user"
 	"payment-gateway/ent/webhookdelivery"
+	"payment-gateway/ent/webhookdeliveryreplay"
+	"payment-gateway/ent/webhookdeliveryretry"
 	"payment-gateway/ent/webhookevent"
 	"reflect"
 	"sync"
@@ -86,20 +92,26 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			app.Table:                   app.ValidColumn,
-			casbinrule.Table:            casbinrule.ValidColumn,
-			channelaccount.Table:        channelaccount.ValidColumn,
-			gatewayconfig.Table:         gatewayconfig.ValidColumn,
-			paymentorder.Table:          paymentorder.ValidColumn,
-			paymentreconciliation.Table: paymentreconciliation.ValidColumn,
-			refreshtoken.Table:          refreshtoken.ValidColumn,
-			refund.Table:                refund.ValidColumn,
-			role.Table:                  role.ValidColumn,
-			routingrule.Table:           routingrule.ValidColumn,
-			routingtarget.Table:         routingtarget.ValidColumn,
-			user.Table:                  user.ValidColumn,
-			webhookdelivery.Table:       webhookdelivery.ValidColumn,
-			webhookevent.Table:          webhookevent.ValidColumn,
+			app.Table:                      app.ValidColumn,
+			casbinrule.Table:               casbinrule.ValidColumn,
+			channelaccount.Table:           channelaccount.ValidColumn,
+			gatewayconfig.Table:            gatewayconfig.ValidColumn,
+			paymentclosecheck.Table:        paymentclosecheck.ValidColumn,
+			paymentdiscrepancy.Table:       paymentdiscrepancy.ValidColumn,
+			paymentdiscrepancyaction.Table: paymentdiscrepancyaction.ValidColumn,
+			paymentorder.Table:             paymentorder.ValidColumn,
+			paymentreconciliation.Table:    paymentreconciliation.ValidColumn,
+			reconciliationbillimport.Table: reconciliationbillimport.ValidColumn,
+			refreshtoken.Table:             refreshtoken.ValidColumn,
+			refund.Table:                   refund.ValidColumn,
+			role.Table:                     role.ValidColumn,
+			routingrule.Table:              routingrule.ValidColumn,
+			routingtarget.Table:            routingtarget.ValidColumn,
+			user.Table:                     user.ValidColumn,
+			webhookdelivery.Table:          webhookdelivery.ValidColumn,
+			webhookdeliveryreplay.Table:    webhookdeliveryreplay.ValidColumn,
+			webhookdeliveryretry.Table:     webhookdeliveryretry.ValidColumn,
+			webhookevent.Table:             webhookevent.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

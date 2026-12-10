@@ -202,6 +202,34 @@ func (_c *WebhookDeliveryCreate) SetNillableSucceededAt(v *time.Time) *WebhookDe
 	return _c
 }
 
+// SetClaimToken sets the "claim_token" field.
+func (_c *WebhookDeliveryCreate) SetClaimToken(v string) *WebhookDeliveryCreate {
+	_c.mutation.SetClaimToken(v)
+	return _c
+}
+
+// SetNillableClaimToken sets the "claim_token" field if the given value is not nil.
+func (_c *WebhookDeliveryCreate) SetNillableClaimToken(v *string) *WebhookDeliveryCreate {
+	if v != nil {
+		_c.SetClaimToken(*v)
+	}
+	return _c
+}
+
+// SetClaimUntil sets the "claim_until" field.
+func (_c *WebhookDeliveryCreate) SetClaimUntil(v time.Time) *WebhookDeliveryCreate {
+	_c.mutation.SetClaimUntil(v)
+	return _c
+}
+
+// SetNillableClaimUntil sets the "claim_until" field if the given value is not nil.
+func (_c *WebhookDeliveryCreate) SetNillableClaimUntil(v *time.Time) *WebhookDeliveryCreate {
+	if v != nil {
+		_c.SetClaimUntil(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *WebhookDeliveryCreate) SetCreatedAt(v time.Time) *WebhookDeliveryCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -418,6 +446,14 @@ func (_c *WebhookDeliveryCreate) createSpec() (*WebhookDelivery, *sqlgraph.Creat
 	if value, ok := _c.mutation.SucceededAt(); ok {
 		_spec.SetField(webhookdelivery.FieldSucceededAt, field.TypeTime, value)
 		_node.SucceededAt = &value
+	}
+	if value, ok := _c.mutation.ClaimToken(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimToken, field.TypeString, value)
+		_node.ClaimToken = &value
+	}
+	if value, ok := _c.mutation.ClaimUntil(); ok {
+		_spec.SetField(webhookdelivery.FieldClaimUntil, field.TypeTime, value)
+		_node.ClaimUntil = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(webhookdelivery.FieldCreatedAt, field.TypeTime, value)

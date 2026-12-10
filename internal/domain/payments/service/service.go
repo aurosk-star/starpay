@@ -25,6 +25,7 @@ var (
 	ErrCloseUnsupported       = errors.New("payment close unsupported")
 	ErrRefundUnsupported      = errors.New("payment refund unsupported")
 	ErrRefundQueryUnsupported = errors.New("payment refund query unsupported")
+	ErrRefundNotFound         = provider.ErrRefundNotFound
 	ErrChannelAccountRequired = errors.New("channel_account_id is required when multiple channel accounts are enabled")
 )
 
@@ -119,6 +120,7 @@ type NotifyResult struct {
 	Amount           int64          `json:"amount"`
 	Currency         string         `json:"currency"`
 	FailureReason    string         `json:"failure_reason,omitempty"`
+	ProviderPaidAt   *time.Time     `json:"provider_paid_at,omitempty"`
 	Raw              map[string]any `json:"raw"`
 }
 
@@ -290,6 +292,7 @@ func (s Service) HandleNotify(ctx context.Context, input NotifyInput) (*NotifyRe
 		Amount:           result.Amount,
 		Currency:         result.Currency,
 		FailureReason:    result.FailureReason,
+		ProviderPaidAt:   result.ProviderPaidAt,
 		Raw:              result.Raw,
 	}, nil
 }
@@ -409,6 +412,7 @@ func (s Service) QueryPayment(ctx context.Context, input QueryPaymentInput) (*No
 		Amount:           result.Amount,
 		Currency:         result.Currency,
 		FailureReason:    result.FailureReason,
+		ProviderPaidAt:   result.ProviderPaidAt,
 		Raw:              result.Raw,
 	}, nil
 }

@@ -11,12 +11,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { listChannelAccounts } from "@/features/channels/api";
+import type { ChannelAccount } from "@/features/channels/types";
 import { APIError } from "@/lib/api";
 
 import { updateOrder } from "./api";
+import { orderChannelOptions } from "./channel-options";
 import type { PaymentOrder } from "./types";
 
 type OrderEditDialogProps = {
@@ -43,6 +59,8 @@ const emptyForm: EditForm = {
   pay_method: "",
 };
 
+const noChannel = "__unset__";
+
 export function OrderEditDialog({
   open,
   onOpenChange,
@@ -53,6 +71,19 @@ export function OrderEditDialog({
   const { t } = useTranslation();
   const [form, setForm] = useState<EditForm>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [accounts, setAccounts] = useState<ChannelAccount[]>([]);
+  const [channelLoadState, setChannelLoadState] = useState<
+    "loading" | "ready" | "failed"
+  >("loading");
+  const channels = orderChannelOptions(accounts, order?.channel ?? "");
+  const channelHint =
+    channelLoadState === "loading"
+      ? t("channels.loading")
+      : channelLoadState === "failed"
+        ? t("channels.loadFailed")
+        : channels.length === 0
+          ? t("channels.empty")
+          : null;
 
   useEffect(() => {
     if (!open || !order) return;
@@ -64,6 +95,27 @@ export function OrderEditDialog({
       pay_method: order.pay_method ?? "",
     });
   }, [open, order]);
+
+  useEffect(() => {
+    if (!open || !accessToken) return;
+
+    let active = true;
+    setAccounts([]);
+    setChannelLoadState("loading");
+    void listChannelAccounts(accessToken)
+      .then(({ items }) => {
+        if (!active) return;
+        setAccounts(items);
+        setChannelLoadState("ready");
+      })
+      .catch(() => {
+        if (active) setChannelLoadState("failed");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, accessToken]);
 
   function setValue<K extends keyof EditForm>(key: K, value: EditForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -140,11 +192,38 @@ export function OrderEditDialog({
                 <FieldLabel htmlFor="order_channel">
                   {t("orders.edit.channel")}
                 </FieldLabel>
-                <Input
-                  id="order_channel"
-                  value={form.channel}
-                  onChange={(event) => setValue("channel", event.target.value)}
-                />
+                <Select
+                  value={form.channel || noChannel}
+                  onValueChange={(value) =>
+                    setValue("channel", value === noChannel ? "" : value)
+                  }
+                  disabled={saving || channelLoadState === "loading"}
+                >
+                  <SelectTrigger
+                    id="order_channel"
+                    className="w-full"
+                    aria-describedby={channelHint ? "order_channel_hint" : undefined}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={noChannel}>
+                        {t("orders.edit.noChannel")}
+                      </SelectItem>
+                      {channels.map((channel) => (
+                        <SelectItem key={channel} value={channel}>
+                          {t(`channels.${channel}`, { defaultValue: channel })}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {channelHint && (
+                  <FieldDescription id="order_channel_hint" role="status">
+                    {channelHint}
+                  </FieldDescription>
+                )}
               </Field>
               <Field>
                 <FieldLabel htmlFor="order_pay_method">

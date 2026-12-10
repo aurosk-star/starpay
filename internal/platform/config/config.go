@@ -23,6 +23,14 @@ type Config struct {
 	Auth      AuthConfig
 	Orders    OrdersConfig
 	RateLimit RateLimitConfig
+	Recovery  RecoveryConfig
+}
+
+type RecoveryConfig struct {
+	ClosedOrderChecks    bool
+	WebhookHistoryRepair bool
+	BillImport           bool
+	DiscrepancyActions   bool
 }
 
 type AppConfig struct {
@@ -98,6 +106,12 @@ func Load() (Config, error) {
 			ExpireScanInterval:      durationEnv("ORDER_EXPIRE_SCAN_INTERVAL", 30*time.Second),
 			ExpireScanLimit:         intEnv("ORDER_EXPIRE_SCAN_LIMIT", 100),
 			ExpireWorkerConcurrency: intEnv("ORDER_EXPIRE_WORKER_CONCURRENCY", 2),
+		},
+		Recovery: RecoveryConfig{
+			ClosedOrderChecks:    boolEnv("RECOVERY_CLOSED_ORDER_CHECKS", true),
+			WebhookHistoryRepair: boolEnv("RECOVERY_WEBHOOK_HISTORY_REPAIR", true),
+			BillImport:           boolEnv("RECOVERY_BILL_IMPORT", true),
+			DiscrepancyActions:   boolEnv("RECOVERY_DISCREPANCY_ACTIONS", true),
 		},
 		RateLimit: RateLimitConfig{
 			OpenAPIEnabled: boolEnv("OPEN_API_RATE_LIMIT_ENABLED", true),

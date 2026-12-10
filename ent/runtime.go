@@ -6,8 +6,12 @@ import (
 	"payment-gateway/ent/app"
 	"payment-gateway/ent/channelaccount"
 	"payment-gateway/ent/gatewayconfig"
+	"payment-gateway/ent/paymentclosecheck"
+	"payment-gateway/ent/paymentdiscrepancy"
+	"payment-gateway/ent/paymentdiscrepancyaction"
 	"payment-gateway/ent/paymentorder"
 	"payment-gateway/ent/paymentreconciliation"
+	"payment-gateway/ent/reconciliationbillimport"
 	"payment-gateway/ent/refreshtoken"
 	"payment-gateway/ent/refund"
 	"payment-gateway/ent/role"
@@ -16,6 +20,8 @@ import (
 	"payment-gateway/ent/schema"
 	"payment-gateway/ent/user"
 	"payment-gateway/ent/webhookdelivery"
+	"payment-gateway/ent/webhookdeliveryreplay"
+	"payment-gateway/ent/webhookdeliveryretry"
 	"payment-gateway/ent/webhookevent"
 	"time"
 )
@@ -128,6 +134,60 @@ func init() {
 	gatewayconfig.DefaultUpdatedAt = gatewayconfigDescUpdatedAt.Default.(func() time.Time)
 	// gatewayconfig.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	gatewayconfig.UpdateDefaultUpdatedAt = gatewayconfigDescUpdatedAt.UpdateDefault.(func() time.Time)
+	paymentclosecheckFields := schema.PaymentCloseCheck{}.Fields()
+	_ = paymentclosecheckFields
+	// paymentclosecheckDescStatus is the schema descriptor for status field.
+	paymentclosecheckDescStatus := paymentclosecheckFields[5].Descriptor()
+	// paymentclosecheck.DefaultStatus holds the default value on creation for the status field.
+	paymentclosecheck.DefaultStatus = paymentclosecheckDescStatus.Default.(string)
+	// paymentclosecheckDescAttemptCount is the schema descriptor for attempt_count field.
+	paymentclosecheckDescAttemptCount := paymentclosecheckFields[6].Descriptor()
+	// paymentclosecheck.DefaultAttemptCount holds the default value on creation for the attempt_count field.
+	paymentclosecheck.DefaultAttemptCount = paymentclosecheckDescAttemptCount.Default.(int)
+	// paymentclosecheckDescCreatedAt is the schema descriptor for created_at field.
+	paymentclosecheckDescCreatedAt := paymentclosecheckFields[13].Descriptor()
+	// paymentclosecheck.DefaultCreatedAt holds the default value on creation for the created_at field.
+	paymentclosecheck.DefaultCreatedAt = paymentclosecheckDescCreatedAt.Default.(func() time.Time)
+	// paymentclosecheckDescUpdatedAt is the schema descriptor for updated_at field.
+	paymentclosecheckDescUpdatedAt := paymentclosecheckFields[14].Descriptor()
+	// paymentclosecheck.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	paymentclosecheck.DefaultUpdatedAt = paymentclosecheckDescUpdatedAt.Default.(func() time.Time)
+	// paymentclosecheck.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	paymentclosecheck.UpdateDefaultUpdatedAt = paymentclosecheckDescUpdatedAt.UpdateDefault.(func() time.Time)
+	paymentdiscrepancyFields := schema.PaymentDiscrepancy{}.Fields()
+	_ = paymentdiscrepancyFields
+	// paymentdiscrepancyDescVersion is the schema descriptor for version field.
+	paymentdiscrepancyDescVersion := paymentdiscrepancyFields[3].Descriptor()
+	// paymentdiscrepancy.DefaultVersion holds the default value on creation for the version field.
+	paymentdiscrepancy.DefaultVersion = paymentdiscrepancyDescVersion.Default.(int)
+	// paymentdiscrepancyDescStatus is the schema descriptor for status field.
+	paymentdiscrepancyDescStatus := paymentdiscrepancyFields[12].Descriptor()
+	// paymentdiscrepancy.DefaultStatus holds the default value on creation for the status field.
+	paymentdiscrepancy.DefaultStatus = paymentdiscrepancyDescStatus.Default.(string)
+	// paymentdiscrepancyDescObservedAt is the schema descriptor for observed_at field.
+	paymentdiscrepancyDescObservedAt := paymentdiscrepancyFields[16].Descriptor()
+	// paymentdiscrepancy.DefaultObservedAt holds the default value on creation for the observed_at field.
+	paymentdiscrepancy.DefaultObservedAt = paymentdiscrepancyDescObservedAt.Default.(func() time.Time)
+	// paymentdiscrepancyDescCreatedAt is the schema descriptor for created_at field.
+	paymentdiscrepancyDescCreatedAt := paymentdiscrepancyFields[21].Descriptor()
+	// paymentdiscrepancy.DefaultCreatedAt holds the default value on creation for the created_at field.
+	paymentdiscrepancy.DefaultCreatedAt = paymentdiscrepancyDescCreatedAt.Default.(func() time.Time)
+	// paymentdiscrepancyDescUpdatedAt is the schema descriptor for updated_at field.
+	paymentdiscrepancyDescUpdatedAt := paymentdiscrepancyFields[22].Descriptor()
+	// paymentdiscrepancy.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	paymentdiscrepancy.DefaultUpdatedAt = paymentdiscrepancyDescUpdatedAt.Default.(func() time.Time)
+	// paymentdiscrepancy.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	paymentdiscrepancy.UpdateDefaultUpdatedAt = paymentdiscrepancyDescUpdatedAt.UpdateDefault.(func() time.Time)
+	paymentdiscrepancyactionFields := schema.PaymentDiscrepancyAction{}.Fields()
+	_ = paymentdiscrepancyactionFields
+	// paymentdiscrepancyactionDescMerchantConfirmation is the schema descriptor for merchant_confirmation field.
+	paymentdiscrepancyactionDescMerchantConfirmation := paymentdiscrepancyactionFields[5].Descriptor()
+	// paymentdiscrepancyaction.DefaultMerchantConfirmation holds the default value on creation for the merchant_confirmation field.
+	paymentdiscrepancyaction.DefaultMerchantConfirmation = paymentdiscrepancyactionDescMerchantConfirmation.Default.(bool)
+	// paymentdiscrepancyactionDescCreatedAt is the schema descriptor for created_at field.
+	paymentdiscrepancyactionDescCreatedAt := paymentdiscrepancyactionFields[13].Descriptor()
+	// paymentdiscrepancyaction.DefaultCreatedAt holds the default value on creation for the created_at field.
+	paymentdiscrepancyaction.DefaultCreatedAt = paymentdiscrepancyactionDescCreatedAt.Default.(func() time.Time)
 	paymentorderFields := schema.PaymentOrder{}.Fields()
 	_ = paymentorderFields
 	// paymentorderDescStatus is the schema descriptor for status field.
@@ -155,15 +215,21 @@ func init() {
 	// paymentreconciliation.DefaultAttemptCount holds the default value on creation for the attempt_count field.
 	paymentreconciliation.DefaultAttemptCount = paymentreconciliationDescAttemptCount.Default.(int)
 	// paymentreconciliationDescCreatedAt is the schema descriptor for created_at field.
-	paymentreconciliationDescCreatedAt := paymentreconciliationFields[13].Descriptor()
+	paymentreconciliationDescCreatedAt := paymentreconciliationFields[14].Descriptor()
 	// paymentreconciliation.DefaultCreatedAt holds the default value on creation for the created_at field.
 	paymentreconciliation.DefaultCreatedAt = paymentreconciliationDescCreatedAt.Default.(func() time.Time)
 	// paymentreconciliationDescUpdatedAt is the schema descriptor for updated_at field.
-	paymentreconciliationDescUpdatedAt := paymentreconciliationFields[14].Descriptor()
+	paymentreconciliationDescUpdatedAt := paymentreconciliationFields[15].Descriptor()
 	// paymentreconciliation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	paymentreconciliation.DefaultUpdatedAt = paymentreconciliationDescUpdatedAt.Default.(func() time.Time)
 	// paymentreconciliation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	paymentreconciliation.UpdateDefaultUpdatedAt = paymentreconciliationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	reconciliationbillimportFields := schema.ReconciliationBillImport{}.Fields()
+	_ = reconciliationbillimportFields
+	// reconciliationbillimportDescCreatedAt is the schema descriptor for created_at field.
+	reconciliationbillimportDescCreatedAt := reconciliationbillimportFields[6].Descriptor()
+	// reconciliationbillimport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	reconciliationbillimport.DefaultCreatedAt = reconciliationbillimportDescCreatedAt.Default.(func() time.Time)
 	refreshtokenFields := schema.RefreshToken{}.Fields()
 	_ = refreshtokenFields
 	// refreshtokenDescCreatedAt is the schema descriptor for created_at field.
@@ -297,15 +363,31 @@ func init() {
 	// webhookdelivery.DefaultAttemptCount holds the default value on creation for the attempt_count field.
 	webhookdelivery.DefaultAttemptCount = webhookdeliveryDescAttemptCount.Default.(int)
 	// webhookdeliveryDescCreatedAt is the schema descriptor for created_at field.
-	webhookdeliveryDescCreatedAt := webhookdeliveryFields[17].Descriptor()
+	webhookdeliveryDescCreatedAt := webhookdeliveryFields[19].Descriptor()
 	// webhookdelivery.DefaultCreatedAt holds the default value on creation for the created_at field.
 	webhookdelivery.DefaultCreatedAt = webhookdeliveryDescCreatedAt.Default.(func() time.Time)
 	// webhookdeliveryDescUpdatedAt is the schema descriptor for updated_at field.
-	webhookdeliveryDescUpdatedAt := webhookdeliveryFields[18].Descriptor()
+	webhookdeliveryDescUpdatedAt := webhookdeliveryFields[20].Descriptor()
 	// webhookdelivery.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	webhookdelivery.DefaultUpdatedAt = webhookdeliveryDescUpdatedAt.Default.(func() time.Time)
 	// webhookdelivery.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	webhookdelivery.UpdateDefaultUpdatedAt = webhookdeliveryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	webhookdeliveryreplayFields := schema.WebhookDeliveryReplay{}.Fields()
+	_ = webhookdeliveryreplayFields
+	// webhookdeliveryreplayDescStatus is the schema descriptor for status field.
+	webhookdeliveryreplayDescStatus := webhookdeliveryreplayFields[5].Descriptor()
+	// webhookdeliveryreplay.DefaultStatus holds the default value on creation for the status field.
+	webhookdeliveryreplay.DefaultStatus = webhookdeliveryreplayDescStatus.Default.(string)
+	// webhookdeliveryreplayDescCreatedAt is the schema descriptor for created_at field.
+	webhookdeliveryreplayDescCreatedAt := webhookdeliveryreplayFields[10].Descriptor()
+	// webhookdeliveryreplay.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhookdeliveryreplay.DefaultCreatedAt = webhookdeliveryreplayDescCreatedAt.Default.(func() time.Time)
+	webhookdeliveryretryFields := schema.WebhookDeliveryRetry{}.Fields()
+	_ = webhookdeliveryretryFields
+	// webhookdeliveryretryDescCreatedAt is the schema descriptor for created_at field.
+	webhookdeliveryretryDescCreatedAt := webhookdeliveryretryFields[4].Descriptor()
+	// webhookdeliveryretry.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhookdeliveryretry.DefaultCreatedAt = webhookdeliveryretryDescCreatedAt.Default.(func() time.Time)
 	webhookeventFields := schema.WebhookEvent{}.Fields()
 	_ = webhookeventFields
 	// webhookeventDescResourceType is the schema descriptor for resource_type field.

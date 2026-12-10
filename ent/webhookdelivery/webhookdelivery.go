@@ -47,6 +47,10 @@ const (
 	FieldLastError = "last_error"
 	// FieldSucceededAt holds the string denoting the succeeded_at field in the database.
 	FieldSucceededAt = "succeeded_at"
+	// FieldClaimToken holds the string denoting the claim_token field in the database.
+	FieldClaimToken = "claim_token"
+	// FieldClaimUntil holds the string denoting the claim_until field in the database.
+	FieldClaimUntil = "claim_until"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -75,6 +79,8 @@ var Columns = []string{
 	FieldLastResponseBody,
 	FieldLastError,
 	FieldSucceededAt,
+	FieldClaimToken,
+	FieldClaimUntil,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -195,6 +201,16 @@ func ByLastError(opts ...sql.OrderTermOption) OrderOption {
 // BySucceededAt orders the results by the succeeded_at field.
 func BySucceededAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSucceededAt, opts...).ToFunc()
+}
+
+// ByClaimToken orders the results by the claim_token field.
+func ByClaimToken(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClaimToken, opts...).ToFunc()
+}
+
+// ByClaimUntil orders the results by the claim_until field.
+func ByClaimUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClaimUntil, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.
