@@ -6,6 +6,21 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- 支付补偿新增关单后核查和支付差异工作台，记录渠道扣款证据、人工处置与结案过程。
+- 支持导入微信支付官方交易账单 CSV，核对账单覆盖日期、订单金额和申请退款金额。
+- Webhook 新增历史缺失通知核查、失败投递重试记录和已成功投递的授权重放。
+- 管理后台新增报表和通知页签，并完善支付补偿导航、通道选择和账单日期选择。
+
+### Changed
+
+- 支付和退款的终态与对应 Webhook 事件在同一数据库事务中写入。投递使用数据库租约防止并发领取。
+- Webhook 重试和重放保留原事件 ID 与投递编号。商户验签后应以事件 ID 幂等处理。
+- 升级前暂停旧版 Webhook 消费者，避免新旧消费者同时处理同一批记录。上线步骤见 [支付异常恢复实施计划](./docs/superpowers/plans/2026-12-09-payment-recovery.md#上线与回退)。
+
 ## [0.4.1] - 2026-12-09
 
 ### Changed
@@ -94,6 +109,7 @@
 - 后端 `govulncheck`、前端 `bun audit`、完整历史密钥扫描和镜像高危漏洞扫描成为发布门禁。
 
 [Unreleased]: https://github.com/aurosk-star/starpay/commits/main
+[0.5.0]: https://github.com/aurosk-star/starpay/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/aurosk-star/starpay/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/aurosk-star/starpay/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aurosk-star/starpay/compare/v0.3.0...v0.3.1
