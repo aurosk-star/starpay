@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Starpay</title>
+  <rect x="2" y="2" width="96" height="96" rx="24" fill="#132824"/>
+  <path
+    d="M79 24H41c-11 0-20 9-20 20 0 8 4 14 11 18l14-14h-5a5 5 0 0 1 0-10h24Z"
+    fill="#B8F6CA"
+  />
+  <path
+    d="M79 24H41c-11 0-20 9-20 20 0 8 4 14 11 18l14-14h-5a5 5 0 0 1 0-10h24Z"
+    transform="rotate(180 50 50)"
+    fill="#F5FFF7"
+  />
+</svg>
