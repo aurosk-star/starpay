@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
+### Changed
+
+- 管理后台采用 shadcn/ui 的 Rhea 风格和 Mist 配色。
+- 更新 Starpay 品牌标识与 README。
+
 ### Removed
 
 - 移除旧版后台 `web/` 及其开发入口；管理后台与收银台统一由 `web-admin/` 提供。
@@ -117,6 +124,7 @@
 - 后端 `govulncheck`、前端 `bun audit`、完整历史密钥扫描和镜像高危漏洞扫描成为发布门禁。
 
 [Unreleased]: https://github.com/aurosk-star/starpay/commits/main
+[0.5.1]: https://github.com/aurosk-star/starpay/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/aurosk-star/starpay/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/aurosk-star/starpay/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/aurosk-star/starpay/compare/v0.3.1...v0.4.0
