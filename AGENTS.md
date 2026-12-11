@@ -4,7 +4,7 @@
 
 This repository is a Go payment gateway with a React admin console. The backend entrypoint is `cmd/server/main.go`. Domain code lives under `internal/domain/<module>/`, and each domain must own its `handler/`, `router/`, `service/`, `repository/`, and `test/` directories. Existing domains include `apps`, `users`, `channels`, `orders`, `routing`, `webhooks`, `refunds`, and `subscriptions`.
 
-Shared backend infrastructure belongs under `internal/platform/`, including `config`, `database`, `cache`, `http`, `httpx`, `auth`, and `rbac`. Ent schemas live in `ent/schema/`; generated Ent code lives in `ent/`. The frontend lives in `web/`.
+Shared backend infrastructure belongs under `internal/platform/`, including `config`, `database`, `cache`, `http`, `httpx`, `auth`, and `rbac`. Ent schemas live in `ent/schema/`; generated Ent code lives in `ent/`. The admin console and checkout frontend live in `web-admin/`.
 
 ## Build, Test, and Development Commands
 
@@ -27,9 +27,9 @@ Backend code uses Gin, Ent, PostgreSQL, Redis, Casbin, and the global response h
 
 Keep business behavior inside the domain service layer, persistence in repository packages, HTTP parsing/serialization in handlers, and route registration in routers. Store money as integer minor units only. Use explicit status names such as `pending`, `succeeded`, `failed`, `refunded`, `cancelled`, `enabled`, and `disabled`.
 
-Frontend work must use shadcn/ui as the primary component system. Use the configured shadcn preset, default component styles, Tailwind semantic tokens, and `web/src/components/theme-provider.tsx` for light/dark mode. The `d` key toggles color mode. Default fallback language is English, while supported browser languages may be auto-detected. New text must be added to i18n resources.
+Frontend work must use shadcn/ui as the primary component system. Use the configured shadcn preset, default component styles, Tailwind semantic tokens, and `web-admin/src/context/theme-provider.tsx` for light/dark mode. The `d` key toggles color mode. Default fallback language is English, while supported browser languages may be auto-detected. New text must be added to i18n resources.
 
-All frontend data displays must use the reusable Data Table factory in `web/src/components/data-table/`; business pages should not hand-roll table markup.
+All frontend data displays must use the reusable Data Table factory in `web-admin/src/components/data-table/`; business pages should not hand-roll table markup.
 
 ## Testing Guidelines
 

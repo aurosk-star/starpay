@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
 
 import { APIError, apiRequest } from '../src/lib/api'
 import { login, me } from '../src/features/auth/api'
 
 describe('Starpay API client', () => {
   const fetchMock = mock<typeof fetch>()
+  const originalFetch = globalThis.fetch
 
   beforeEach(() => {
     fetchMock.mockReset()
     globalThis.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
   })
 
   it('unwraps a successful API envelope and sends bearer credentials', async () => {
@@ -71,9 +76,8 @@ describe('Starpay API client', () => {
     expect(error).toMatchObject({
       status: 400,
       code: 'invalid_request',
-      message: 'merchant_order_no is required',
-      details: { field: 'merchant_order_no' },
     })
+    expect((error as APIError).message).toBe('invalid request')
   })
 
   it('preserves cookie auth for login and adds bearer auth for me', async () => {

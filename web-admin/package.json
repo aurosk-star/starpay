@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && rsbuild build",
     "dev": "rsbuild dev --open",
     "preview": "rsbuild preview",
+    "test": "bun test test/*.test.mts src/components/ui/calendar.test.tsx src/components/layout/data/sidebar-data.test.ts src/features/dashboard/report-data.test.ts src/features/orders/channel-options.test.ts src/features/reconciliations/discrepancy-action.test.ts src/i18n/back-label.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

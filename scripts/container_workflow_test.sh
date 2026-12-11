@@ -29,6 +29,13 @@ require_text "$security_workflow" "image-scan:"
 require_text "$ci_workflow" "  docs:"
 require_text "$ci_workflow" "  deploy-docs:"
 [[ ! -f "$repo_root/.github/workflows/docs.yml" ]] || fail "docs workflow should be merged into ci.yml"
+[[ ! -e "$repo_root/web" ]] || fail "legacy web directory must not be present"
+require_text "$ci_workflow" "  frontend:"
+require_text "$ci_workflow" "      - run: bun run test"
+require_text "$dockerfile" "COPY web-admin/ ./"
+if grep -Eq 'working-directory: web$' "$ci_workflow"; then
+  fail "frontend checks must not target the removed web directory"
+fi
 
 require_text "$workflow" "branches: [main]"
 require_text "$workflow" 'tags: ["v*.*.*"]'

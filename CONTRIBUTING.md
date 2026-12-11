@@ -13,7 +13,7 @@ make db-up
 make dev
 ```
 
-前端开发使用 `make web-dev`（默认启动 `web-admin/`）。旧版前端可使用 `make web-legacy-dev`。SDK 位于 `sdk/go`，保留独立 MIT 许可证。
+前端开发使用 `make web-dev`（启动 `web-admin/`），使用 `make web-test` 运行前端测试。SDK 位于 `sdk/go`，保留独立 MIT 许可证。
 
 ## 架构与实现约束
 
