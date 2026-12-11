@@ -22,7 +22,7 @@ COPY . .
 COPY --from=web-builder /src/web-admin/dist ./internal/platform/webui/dist
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags webui -trimpath -ldflags="-s -w" -o /out/payment-gateway ./cmd/server
 
-FROM alpine:3.24.4
+FROM alpine:3.25.0
 
 # Keep the minimal runtime image on the latest patch level of Alpine 3.24 so
 # it does not ship known HIGH/CRITICAL vulnerabilities between base rebuilds
