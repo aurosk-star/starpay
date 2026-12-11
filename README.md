@@ -71,7 +71,7 @@ make compose-up
 
 ## 本地开发
 
-仓库使用 Go 1.26.11、Gin、Ent、PostgreSQL 和 Redis。前端使用 Bun 1.4.5、React、Rsbuild、TanStack Router 和 shadcn/ui。
+仓库使用 Go 1.26.12、Gin、Ent、PostgreSQL 和 Redis。前端使用 Bun 1.4.5、React、Rsbuild、TanStack Router 和 shadcn/ui。
 
 使用 Docker Compose 启动数据库和缓存，再用 Go 运行 API。
 
@@ -95,7 +95,6 @@ make web-dev
 | `internal/platform/` | 配置、数据库、缓存、HTTP、认证和 RBAC 等共享基础设施 |
 | `ent/schema/` | Ent schema，生成代码位于 `ent/` |
 | `web-admin/` | 管理后台与收银台，生产镜像内嵌此版本 |
-| `web/` | 旧版管理后台与收银台，可用 `make web-legacy-dev` 调试 |
 | `sdk/go/` | Go SDK |
 | `docs/` | 中英双语文档站与项目文档 |
 

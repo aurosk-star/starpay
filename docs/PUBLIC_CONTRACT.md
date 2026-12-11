@@ -230,7 +230,7 @@ SDK 行为承诺：非 2xx、`error != nil` 或 `code` 非 `ok` 时返回 `*APIE
 
 版本与发布：
 
-- 最低 Go 版本与主仓一致（`go 1.26.0`，toolchain `go1.26.11`）。
+- 最低 Go 版本与主仓一致（`go 1.26.0`，toolchain `go1.26.12`）。
 - SDK 以独立仓库 `github.com/zmoyi/starpay-go` 发布，使用 `vX.Y.Z` tag；主仓 tag 与 SDK tag 相互独立。
 - 主仓 `sdk/go` 是 SDK 源码的唯一来源，发布时需要同步到该仓库。
 

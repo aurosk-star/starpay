@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 
 import { useAuthStore } from '../src/features/auth/store'
 
@@ -13,6 +13,8 @@ const user = {
 
 describe('admin auth state', () => {
   const storage = new Map<string, string>()
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const originalState = useAuthStore.getState()
 
   beforeEach(() => {
     storage.clear()
@@ -26,6 +28,15 @@ describe('admin auth state', () => {
     } as Window
     useAuthStore.getState().clearSession()
     useAuthStore.getState().hydrate()
+  })
+
+  afterEach(() => {
+    useAuthStore.setState(originalState)
+    if (originalWindow) {
+      Object.defineProperty(globalThis, 'window', originalWindow)
+    } else {
+      Reflect.deleteProperty(globalThis, 'window')
+    }
   })
 
   it('hydrates the persisted Starpay access token', () => {

@@ -14,8 +14,8 @@ updates:
     groups:
       sdk-go-modules:
         patterns: ["*"]
-  - package-ecosystem: npm
-    directory: /web
+  - package-ecosystem: bun
+    directory: /web-admin
     schedule:
       interval: weekly
     groups:

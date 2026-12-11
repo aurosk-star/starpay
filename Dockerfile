@@ -8,7 +8,7 @@ RUN bun install --frozen-lockfile
 COPY web-admin/ ./
 RUN bun run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.23 AS go-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine3.24 AS go-builder
 
 ARG TARGETOS
 ARG TARGETARCH

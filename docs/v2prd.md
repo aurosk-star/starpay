@@ -137,7 +137,7 @@ V2 需要新增 `refunds` domain：
 - `internal/domain/refunds/handler`
 - `internal/domain/refunds/router`
 - `internal/domain/refunds/test`
-- `web/src/features/refunds`
+- `web-admin/src/features/refunds`
 
 退款核心字段：
 
@@ -398,7 +398,7 @@ invoice.payment_failed
 make test
 make web-typecheck
 make web-build
-cd web && bun run lint
+make web-test
 cd sdk/go && go test ./...
 go build ./cmd/server
 ```
