@@ -228,7 +228,7 @@ SDK behavior commitments: returns `*APIError` when the response is non-2xx, `err
 
 Version and release:
 
-- The minimum Go version matches the main repository (`go 1.26.0`, toolchain `go1.26.11`).
+- The minimum Go version matches the main repository (`go 1.26.0`, toolchain `go1.26.12`).
 - The SDK is released as a separate repository, `github.com/zmoyi/starpay-go`, using `vX.Y.Z` tags; main repository tags and SDK tags are independent of each other.
 - `sdk/go` in the main repository is the single source of truth for the SDK source, and must be synchronized to that repository when releasing.
 

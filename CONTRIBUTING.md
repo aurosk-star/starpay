@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-需要 Go 1.26.11、Bun 1.4.5、Docker 和 Docker Compose v2。
+需要 Go 1.26.12、Bun 1.4.5、Docker 和 Docker Compose v2。
 
 ```bash
 go mod download

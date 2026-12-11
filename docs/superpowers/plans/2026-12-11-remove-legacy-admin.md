@@ -10,4 +10,4 @@
 - [x] 将旧目录移出工作区。把 `Makefile` 的 `web-test` 指向 `web-admin` 的 Bun 测试，将审计切到现有前端；更新 CI、Dependabot、Docker 忽略配置和维护文档。保留历史发布记录。
 - [x] 验证 Go 和 SDK 测试、前端测试、类型检查、生产构建、部署脚本测试和工作流检查通过；确认前端构建包含收银台路由，生产 Docker 镜像构建成功。
 
-`make verify` 在 `govulncheck` 停止：扫描报告了现有 Go 工具链和依赖的安全告警。本次未修改 Go 版本或依赖；独立运行的 `go vet`（主模块和 SDK）、`bun audit` 和 `git diff --check` 均通过。
+首次 `make verify` 在 `govulncheck` 停止，GitHub CI 也复现了同一问题。发布准备中单独将 Go 工具链升级到 1.26.12，并将 `golang.org/x/net` 升级到 0.64.0；升级后 `make verify` 和生产镜像构建均通过。
