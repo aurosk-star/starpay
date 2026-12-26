@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS web-builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0 AS web-builder
 
 WORKDIR /src/web-admin
 
